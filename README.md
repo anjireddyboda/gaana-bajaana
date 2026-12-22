@@ -77,6 +77,23 @@ Check-in Workflow
 3. Attendee information is used for identification.
 4. Firebase supports digital attendance tracking.
 5. The admin interface supports event check-in operations.
+Robo Check-In System
+
+The Robo Check-In system is a mobile-friendly QR-based attendee verification and attendance management interface.
+
+Core functionality:
+
+- Camera-based QR code scanning using the jsQR JavaScript library.
+- Attendee registration lookup through Google Cloud Firestore REST API.
+- Duplicate check-in detection.
+- Digital attendance status and timestamp updates.
+- Attendance counter management.
+- Google Apps Script integration for registration-sheet updates.
+- Browser-based voice announcements using Web Speech API.
+- Mobile camera flashlight support.
+- Screen wake-lock functionality during check-in operations.
+
+The system was designed to support faster attendee verification and smoother entry management during offline music community events.
 
 ---
 
