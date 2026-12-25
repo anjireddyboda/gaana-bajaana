@@ -781,8 +781,8 @@ const CFG = {
 /* ─────────────────────────────────────────────────────────────── */
 
 // Derived values
-const EDITION_START = new Date(CFG.dateISO + 'T' + String(CFG.startHour).padStart(2,'0') + ':00:00').getTime();
-const EDITION_END   = new Date(CFG.dateISO + 'T' + String(CFG.endHour).padStart(2,'0') + ':' + String(CFG.endMin).padStart(2,'0') + ':00').getTime();
+const EDITION_START = new Date(CFG.dateISO + 'T' + String(CFG.startHour).padStart(2,'0') + ':00:00+05:30').getTime();
+const EDITION_END   = new Date(CFG.dateISO + 'T' + String(CFG.endHour).padStart(2,'0') + ':' + String(CFG.endMin).padStart(2,'0') + ':00+05:30').getTime();
 
 let EVENT_START = EDITION_START;
 let EVENT_END   = EDITION_END;
@@ -824,27 +824,39 @@ function getEventMode() {
   return 'PRE';
 }
 
-function applyConfig(d) {
-  // Update times if admin changed them
-  if (d.date && d.time) {
-    try {
-      const dm = d.date, tm = d.time;
-      const sm = tm.match(/(\d{1,2}):(\d{2})\s*(AM|PM)/i);
-      const em = tm.match(/[–\-]\s*(\d{1,2}):(\d{2})\s*(AM|PM)/i);
-      if (sm) {
-        let h = parseInt(sm[1]);
-        if (sm[3].toUpperCase() === 'PM' && h !== 12) h += 12;
-        const ds = new Date(dm); ds.setHours(h, parseInt(sm[2]), 0, 0);
-        if (!isNaN(ds.getTime())) EVENT_START = ds.getTime();
-      }
-      if (em) {
-        let h = parseInt(em[1]);
-        if (em[3].toUpperCase() === 'PM' && h !== 12) h += 12;
-        const de = new Date(dm); de.setHours(h, parseInt(em[2]), 0, 0);
-        if (!isNaN(de.getTime())) EVENT_END = de.getTime();
-      }
-    } catch(e) {}
+const initialRegistration = ['register-title-wrap','register-btn-wrap','hero-cta-primary','event-cta','hero-eyebrow']
+  .map(id => document.getElementById(id).cloneNode(true));
+let activeConfig = {}, renderedMode, refreshCards = () => {};
+function eventWindow(date, time) {
+  const range = /^(\d{1,2}):(\d{2})\s*(AM|PM)\s*[-–—]\s*(\d{1,2}):(\d{2})\s*(AM|PM)$/i.exec(time.trim());
+  const iso = /^\d{4}-\d{2}-\d{2}$/.test(date.trim());
+  const day = Date.parse(date.trim() + (iso ? 'T00:00:00+05:30' : ' 00:00:00 GMT+0530'));
+  if (!range || !Number.isFinite(day)) return null;
+  function minutes(h,m,period) {
+    if (+h < 1 || +h > 12 || +m > 59) return NaN;
+    return (h % 12 + (period.toUpperCase() === 'PM' ? 12 : 0))*60 + Number(m);
   }
+  const start = minutes(...range.slice(1,4)), end = minutes(...range.slice(4));
+  if (!Number.isFinite(start + end) || start === end) return null;
+  return [day + start*60000, day + (end + (end < start ? 1440 : 0))*60000];
+}
+function bookingUrl(value) {
+  try {
+    const url = new URL(value);
+    if (url.protocol === 'https:') return url.href;
+  } catch {}
+  return CFG.formLink;
+}
+function applyConfig(d) {
+  activeConfig = d;
+  const times = eventWindow(String(d.date || CFG.date), String(d.time || CFG.timeLabel));
+  [EVENT_START, EVENT_END] = times || [EDITION_START, EDITION_END];
+  applyEventMode();
+  if (d.date) {
+    setText('marquee-date', d.date);
+    setText('marquee-date2', d.date);
+  }
+  if (d.time && renderedMode === 'PRE') setText('hero-time-label', d.time);
 
   if (d.eventName) setText('detail-name', d.eventName);
   if (d.date) { setText('detail-date', d.date); setText('map-date', d.date); if (getEventMode() === 'PRE') setText('hero-date', d.date); }
@@ -859,8 +871,8 @@ function applyConfig(d) {
   if (d.mapsLink) { const ml = document.getElementById('map-link'); if(ml) ml.href = d.mapsLink; }
   if (d.heroEyebrow && getEventMode() === 'PRE') setText('hero-eyebrow', d.heroEyebrow);
 
-  const regLink = d.registrationLink || CFG.formLink;
-  [document.getElementById('main-reg-btn')].forEach(a => { if(a && getEventMode() === 'PRE') a.href = regLink; });
+  const regLink = bookingUrl(d.registrationLink);
+  [document.getElementById('main-reg-btn')].forEach(a => { if(a && getEventMode() !== 'POST') a.href = regLink; });
 
   const waNum = (d.whatsappNumber || CFG.waNumber).replace(/\s/g, '');
   const waMsg = encodeURIComponent('Hi! I have a query about Gaana Bajaana 🎵');
@@ -899,12 +911,25 @@ function applyConfig(d) {
     });
   }
 
-  applyEventMode();
+  refreshCards();
 }
 
 function applyEventMode() {
   const mode = getEventMode();
   const g = id => document.getElementById(id);
+  if (renderedMode && renderedMode !== mode) {
+    for (const original of initialRegistration) {
+      const current = g(original.id);
+      const restored = original.cloneNode(true);
+      if (current.classList.contains('visible')) restored.classList.add('visible');
+      current.replaceWith(restored);
+      if (restored.classList.contains('reveal')) obs.observe(restored);
+    }
+    for (const id of ['countdown-section','live-section','poster-live','post-event-banner','poster-post','reminder-section']) {
+      g(id).style.display = id.startsWith('poster-') ? 'none' : '';
+    }
+  }
+  renderedMode = mode;
 
   if (mode === 'LIVE') {
     g('countdown-section').style.display = 'none';
@@ -1014,6 +1039,7 @@ const wC=document.getElementById('wave-canvas'),wX=wC.getContext('2d');let phase
 
 /* ── COUNTDOWN ────────────────────────────────────────────────── */
 function updateCD(){
+  if (renderedMode && renderedMode !== getEventMode()) applyConfig(activeConfig);
   const d=EVENT_START-Date.now();
   if(d<=0){['cd-days','cd-hrs','cd-min','cd-sec'].forEach(id=>{const e=document.getElementById(id);if(e)e.textContent='00';});return;}
   document.getElementById('cd-days').textContent=String(Math.floor(d/864e5)).padStart(2,'0');
@@ -1060,52 +1086,59 @@ function loadPastEditions() {
   const grid = document.getElementById('editions-grid-dynamic');
 
   db.collection('pastEditions').orderBy('order','asc').onSnapshot(snap => {
-    const mode = getEventMode();
-    let cards = [];
+    refreshCards = () => {
+      const mode = getEventMode();
+      let cards = [];
 
-    // Add current edition card if event is POST (auto-show without admin action)
-    if (mode === 'POST') {
-      cards.push(buildEditionCard({
-        editionNumber : CFG.edition,
-        title         : CFG.name,
-        date          : CFG.date,
-        venue         : CFG.venue,
-        posterUrl     : CFG.posterImg,
-        registeredCount: 0,
-        attendedCount : 0,
-        songs         : 0,
-        collabs       : 0,
-        isCurrent     : true // flag to show "Just Happened" badge
-      }, true));
-    }
+      // Add current edition card if event is POST (auto-show without admin action)
+      if (mode === 'POST') {
+        cards.push(buildEditionCard({
+          editionNumber : CFG.edition,
+          title         : activeConfig.eventName || CFG.name,
+          date          : activeConfig.date || CFG.date,
+          venue         : activeConfig.venue || CFG.venue,
+          posterUrl     : CFG.posterImg,
+          registeredCount: 0,
+          attendedCount : 0,
+          songs         : 0,
+          collabs       : 0,
+          isCurrent     : true // flag to show "Just Happened" badge
+        }, true));
+      }
 
-    // Add Firebase past editions
-    snap.docs.forEach(doc => {
-      const d = doc.data();
-      // Skip if this is the current edition (already added above)
-      if (mode === 'POST' && d.editionNumber === CFG.edition) return;
-      cards.push(buildEditionCard(d, false));
-    });
+      // Add Firebase past editions
+      snap.docs.forEach(doc => {
+        const d = doc.data();
+        // Skip if this is the current edition (already added above)
+        if (mode === 'POST' && d.editionNumber === CFG.edition) return;
+        cards.push(buildEditionCard(d, false));
+      });
 
-    // Add current edition as "Upcoming/Current" if PRE or LIVE
-    if (mode !== 'POST') {
-      cards.unshift(buildEditionCard({
-        editionNumber : CFG.edition,
-        title         : CFG.name,
-        date          : CFG.date,
-        venue         : CFG.venue,
-        posterUrl     : CFG.posterImg,
-        isCurrent     : true,
-        isUpcoming    : true
-      }, true));
-    }
+      // Add current edition as "Upcoming/Current" if PRE or LIVE
+      if (mode !== 'POST') {
+        cards.unshift(buildEditionCard({
+          editionNumber : CFG.edition,
+          title         : activeConfig.eventName || CFG.name,
+          date          : activeConfig.date || CFG.date,
+          venue         : activeConfig.venue || CFG.venue,
+          posterUrl     : CFG.posterImg,
+          isCurrent     : true,
+          isUpcoming    : true
+        }, true));
+      }
 
-    if (cards.length === 0) {
-      grid.innerHTML = '<div style="text-align:center;padding:60px;color:rgba(255,255,255,0.2);grid-column:1/-1;"><div style="font-size:32px;margin-bottom:10px;">📅</div>Past editions will appear here after each event.</div>';
-    } else {
-      grid.innerHTML = cards.join('');
-    }
+      if (cards.length === 0) {
+        grid.innerHTML = '<div style="text-align:center;padding:60px;color:rgba(255,255,255,0.2);grid-column:1/-1;"><div style="font-size:32px;margin-bottom:10px;">📅</div>Past editions will appear here after each event.</div>';
+      } else {
+        grid.innerHTML = cards.join('');
+      }
+    };
+    refreshCards();
   }, () => {});
+}
+
+function cardText(value) {
+  return String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 }
 
 function buildEditionCard(d, isCurrent) {
@@ -1130,17 +1163,17 @@ function buildEditionCard(d, isCurrent) {
       </div>` : '';
 
   const ctaHtml = isCurrent && (mode === 'PRE' || mode === 'LIVE')
-    ? `<div style="margin-top:14px;"><a class="btn-primary" href="${CFG.formLink}" target="_blank" style="padding:10px 24px;font-size:12px;">${mode === 'LIVE' ? '🔴 Happening Now' : 'Register Now →'}</a></div>`
+    ? `<div style="margin-top:14px;"><a class="btn-primary" href="${cardText(bookingUrl(activeConfig.registrationLink))}" target="_blank" style="padding:10px 24px;font-size:12px;">${mode === 'LIVE' ? '🔴 Happening Now' : 'Register Now →'}</a></div>`
     : '';
 
   return `<div class="edition-card ${isCurrent ? 'current' : ''}">
     ${thumbHtml}
     <div class="edition-body">
       <div class="edition-badge ${badgeClass}">${badgeText}</div>
-      <div class="edition-title">${d.title || 'Gaana Bajaana'}</div>
+      <div class="edition-title">${cardText(d.title || 'Gaana Bajaana')}</div>
       <div class="edition-meta">
-        ${d.date ? `<span>📅 <strong>${d.date}</strong></span>` : ''}
-        ${d.venue ? `<span>📍 <strong>${d.venue}</strong></span>` : ''}
+        ${d.date ? `<span>📅 <strong>${cardText(d.date)}</strong></span>` : ''}
+        ${d.venue ? `<span>📍 <strong>${cardText(d.venue)}</strong></span>` : ''}
       </div>
       ${stats}${ctaHtml}
     </div>
@@ -1222,20 +1255,24 @@ async function quickVote(docId,songLower){
 }
 
 /* ── FIREBASE LISTENERS ───────────────────────────────────────── */
-async function loadSiteConfig(){
-  if(!firebaseReady){applyEventMode();return;}
-  try{const doc=await db.collection('config').doc('event').get();if(doc.exists)applyConfig(doc.data());else applyEventMode();}
-  catch(e){applyEventMode();}
-}
-function listenToCounter(){
-  if(!firebaseReady)return;
-  db.collection('config').doc('event').onSnapshot(doc=>{
-    if(!doc.exists)return;const d=doc.data();
-    const count=d.registeredCount||0,total=d.totalSeats||CFG.totalSeats;
-    setText('live-reg-count',count);setText('live-seats-remaining',Math.max(total-count,0));setText('live-reg-display',count);
-    if(d.checkInCount!==undefined)setText('live-checkin-count',d.checkInCount);
-    if(d.date&&d.time){try{const sm=d.time.match(/(\d{1,2}):(\d{2})\s*(AM|PM)/i);if(sm){let h=parseInt(sm[1]);if(sm[3].toUpperCase()==='PM'&&h!==12)h+=12;const ds=new Date(d.date);ds.setHours(h,parseInt(sm[2]),0,0);if(!isNaN(ds.getTime()))EVENT_START=ds.getTime();}}catch(e){}}
-  },()=>{});
+function listenToEvent(){
+  if (!firebaseReady) return;
+  let lastSettings;
+  db.collection('config').doc('event').onSnapshot(doc => {
+    const d = doc.exists ? doc.data() : {};
+    const {registeredCount, checkInCount, ...settings} = d;
+    const key = JSON.stringify(settings);
+    if (key !== lastSettings) {
+      applyConfig(d);
+      lastSettings = key;
+    } else {
+      activeConfig = d;
+      setText('live-reg-count', registeredCount || 0);
+      setText('live-reg-display', registeredCount || 0);
+      setText('live-seats-remaining', Math.max((d.totalSeats || CFG.totalSeats) - (registeredCount || 0), 0));
+      setText('live-checkin-count', checkInCount || 0);
+    }
+  }, showOfflineBar);
 }
 function listenToSponsors(){
   if(!firebaseReady)return;
@@ -1327,8 +1364,8 @@ async function loadTestimonials(){
 
 /* ── START ALL ────────────────────────────────────────────────── */
 applyEventMode();
-loadSiteConfig();
-listenToCounter();
+listenToEvent();
+
 loadTestimonials();
 listenToSponsors();
 listenToFAQ();
