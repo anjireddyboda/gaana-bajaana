@@ -1,0 +1,127 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function verified() { return request.auth != null && request.auth.token.email_verified == true; }
+    function role() { return get(/databases/$(database)/documents/staffRoles/$(request.auth.uid)).data.role; }
+    function admin() { return verified() && role() == 'admin'; }
+    function scanner() { return verified() && role() in ['admin','checkin']; }
+    function event() { return get(/databases/$(database)/documents/config/event).data; }
+    function nonempty(s, max) { return s is string && s.size() > 0 && s.size() <= max; }
+    function optional(s, max) { return s is string && s.size() <= max; }
+    function timeOK() { return request.resource.data.timestamp == request.time; }
+    function keys(k) { return request.resource.data.keys().hasOnly(k) && request.resource.data.keys().hasAll(k); }
+    function currentEdition(id) { return event().editionId == id; }
+    function ticketEdition(id, ticket) {
+      return ticket.get('editionNumber', -1) == event().editionNumber
+        || ticket.get('edition', -1) == event().editionNumber
+        || id.matches('GB' + event().editionId + '-[A-Za-z0-9_-]+');
+    }
+    function validCheckin(id) {
+      let d = request.resource.data;
+      let state = getAfter(/databases/$(database)/documents/eventAttendance/$(d.checkedInEdition)).data;
+      return event().checkInEnabled == true && currentEdition(d.checkedInEdition)
+        && ticketEdition(id,resource.data) && resource.data.get('attended',false) == false
+        && resource.data.paymentStatus == 'Verified' && d.attended == true
+        && d.checkedInAt == request.time && d.checkedInBy == request.auth.uid
+        && d.diff(resource.data).affectedKeys().hasOnly(['attended','checkedInAt','checkedInBy','checkedInEdition'])
+        && state.lastCheckInId == id && state.updatedAt == request.time;
+    }
+    function attendanceWrite(edition, count) {
+      let d = request.resource.data;
+      let before = get(/databases/$(database)/documents/registrations/$(d.lastCheckInId)).data;
+      let after = getAfter(/databases/$(database)/documents/registrations/$(d.lastCheckInId)).data;
+      return currentEdition(edition) && event().checkInEnabled == true
+        && keys(['count','lastCheckInId','updatedAt']) && d.count == count+1
+        && d.updatedAt == request.time && before.get('attended',false) == false
+        && before.paymentStatus == 'Verified' && ticketEdition(d.lastCheckInId,before)
+        && after.attended == true && after.checkedInAt == request.time
+        && after.checkedInBy == request.auth.uid && after.checkedInEdition == edition;
+    }
+
+    // Create and revoke staff role documents only from trusted Firebase Console / Admin SDK.
+    match /staffRoles/{uid} {
+      allow get: if verified() && request.auth.uid == uid;
+      allow list, write: if false;
+    }
+    match /config/event { allow read: if true; allow write: if admin(); }
+    match /registrations/{id} {
+      allow get: if scanner();
+      allow list, create, delete: if admin();
+      allow update: if admin() || (scanner() && validCheckin(id));
+    }
+    match /eventAttendance/{edition} {
+      allow read: if scanner();
+      allow create: if scanner() && attendanceWrite(edition,0);
+      allow update: if scanner() && attendanceWrite(edition,resource.data.count);
+      allow delete: if false;
+    }
+    match /{collection}/{doc} {
+      allow read: if collection in ['pastEditions','sponsors','faqItems','reelItems','galleryStatic','teamMembers','songVotes'];
+      allow write: if admin() && collection in ['pastEditions','sponsors','faqItems','reelItems','galleryStatic','teamMembers'];
+    }
+    match /messages/{id} {
+      allow read, update, delete: if admin();
+      allow create: if keys(['name','email','message','timestamp','read'])
+        && nonempty(request.resource.data.name,120) && nonempty(request.resource.data.email,254)
+        && nonempty(request.resource.data.message,2000) && request.resource.data.read == false && timeOK();
+    }
+    match /testimonials/{id} {
+      allow read: if admin() || resource.data.approved == true;
+      allow update, delete: if admin();
+      allow create: if keys(['name','handle','text','rating','approved','timestamp'])
+        && nonempty(request.resource.data.name,120) && optional(request.resource.data.handle,120)
+        && nonempty(request.resource.data.text,2000) && request.resource.data.rating is int
+        && request.resource.data.rating >= 1 && request.resource.data.rating <= 5
+        && request.resource.data.approved == false && timeOK();
+    }
+    match /photoSubmissions/{id} {
+      allow read: if admin() || resource.data.approved == true;
+      allow update, delete: if admin();
+      allow create: if keys(['submitterName','photoUrl','caption','approved','timestamp'])
+        && nonempty(request.resource.data.submitterName,120) && nonempty(request.resource.data.photoUrl,2048)
+        && request.resource.data.photoUrl.matches('https://[^ ]+') && optional(request.resource.data.caption,500)
+        && request.resource.data.approved == false && timeOK();
+    }
+    match /attendees/{id} {
+      allow read: if admin() || resource.data.approved == true;
+      allow write: if admin();
+    }
+    match /reminderOptIns/{id} {
+      allow read, update, delete: if admin();
+      allow create: if keys(['name','phone','timestamp'])
+        && nonempty(request.resource.data.name,120) && nonempty(request.resource.data.phone,18) && timeOK();
+    }
+    // Per-event song list; a unique, immutable receipt is written atomically with each vote.
+    match /eventSongVotes/{edition}/songs/{song} {
+      function receipt() { return /databases/$(database)/documents/eventSongVotes/$(edition)/songs/$(song)/voters/$(request.auth.uid); }
+      function voteOK() {
+        return verified() && currentEdition(edition) && !exists(receipt())
+          && getAfter(receipt()).data.uid == request.auth.uid
+          && getAfter(receipt()).data.createdAt == request.time;
+      }
+      allow get: if admin() || resource == null && verified() || resource.data.hidden == false;
+      allow list: if admin() || resource.data.hidden == false;
+      allow create: if voteOK() && song.matches('[a-f0-9]{64}')
+        && keys(['song','artist','songLower','votes','hidden','timestamp'])
+        && nonempty(request.resource.data.song,120) && optional(request.resource.data.artist,120)
+        && nonempty(request.resource.data.songLower,120) && request.resource.data.votes == 1
+        && request.resource.data.hidden == false && timeOK();
+      allow update: if (admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hidden']))
+        || (voteOK() && resource.data.hidden == false
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['votes'])
+        && request.resource.data.votes == resource.data.votes+1);
+      allow delete: if false;
+      match /voters/{uid} {
+        function songPath() { return /databases/$(database)/documents/eventSongVotes/$(edition)/songs/$(song); }
+        allow get: if verified() && request.auth.uid == uid;
+        allow list, update, delete: if false;
+        allow create: if verified() && request.auth.uid == uid && currentEdition(edition)
+          && keys(['uid','createdAt']) && request.resource.data.uid == uid
+          && request.resource.data.createdAt == request.time
+          && getAfter(songPath()).data.hidden == false
+          && ((!exists(songPath()) && getAfter(songPath()).data.votes == 1)
+             || (exists(songPath()) && getAfter(songPath()).data.votes == get(songPath()).data.votes+1));
+      }
+    }
+  }
+}

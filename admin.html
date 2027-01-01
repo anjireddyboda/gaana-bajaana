@@ -8,6 +8,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="security.js"></script>
 <style>
 :root{--gold:#F5C842;--coral:#FF5733;--dark:#070709;--dark2:#0E0E12;--dark3:#13131A;--border:rgba(255,255,255,0.07);--green:#25D366;}
 *{margin:0;padding:0;box-sizing:border-box;}
@@ -93,9 +96,9 @@ header{background:var(--dark2);border-bottom:1px solid var(--border);padding:14p
   <div class="login-box">
     <div class="login-title">GB ADMIN</div>
     <div class="login-sub">Gaana Bajaana · Control Panel</div>
-    <input class="login-input" type="password" id="pw-input" placeholder="Enter admin password" onkeydown="if(event.key==='Enter')doLogin()">
-    <button class="login-btn" onclick="doLogin()">Login →</button>
-    <div class="login-error" id="login-error">Incorrect password.</div>
+    <input class="login-input" id="admin-email" type="email" placeholder="Staff email" aria-label="Staff email" autocomplete="username"><input autocomplete="current-password" aria-label="Staff password" class="login-input" type="password" id="pw-input" placeholder="Enter admin password" onkeydown="if(event.key==='Enter')doLogin()">
+    <button class="login-btn" onclick="doLogin()">Login →</button><button class="login-btn" style="margin-top:10px" onclick="doLogin(true)">Continue with Google</button><p id="staff-account" style="font-size:12px;word-break:break-word;margin-top:12px;display:none"></p>
+    <div class="login-error" id="login-error">Sign-in unsuccessful. Check your verified staff account.</div>
   </div>
 </div>
 
@@ -116,7 +119,7 @@ header{background:var(--dark2);border-bottom:1px solid var(--border);padding:14p
   <header>
     <div class="header-title">🎵 GAANA BAJAANA ADMIN</div>
     <div class="header-right">
-      <a class="preview-btn" href="https://anjireddyboda.github.io/gaana-bajaana" target="_blank">👁 Preview Site</a>
+      <a class="preview-btn" href="https://anjireddyboda.github.io/gaana-bajaana" target="_blank" rel="noopener noreferrer">👁 Preview Site</a>
       <button class="logout-btn" onclick="doLogout()">Logout</button>
     </div>
   </header>
@@ -156,7 +159,7 @@ header{background:var(--dark2);border-bottom:1px solid var(--border);padding:14p
     <div class="card">
       <div class="card-title">📋 Event Details</div>
       <div class="grid-2" style="margin-bottom:14px;">
-        <div class="field"><div class="field-label">Event Name</div><input class="admin-input" id="ev-name" placeholder="Gaana Bajaana Edition 2"></div>
+        <div class="field"><div class="field-label">Edition number</div><input class="admin-input" id="ev-edition" type="number" min="1" required></div><div class="field"><div class="field-label">Check-in</div><select id="ev-checkin-enabled" class="admin-input"><option value="false">Closed</option><option value="true">Enabled</option></select></div><div class="field"><div class="field-label">Registration status</div><select id="ev-status" class="admin-input"><option value="closed">Closed / past event</option><option value="open">Open</option><option value="waitlist">Waitlist</option></select></div><div class="field"><div class="field-label">Start (IST)</div><input class="admin-input" id="ev-start" type="datetime-local"></div><div class="field"><div class="field-label">End (IST)</div><input class="admin-input" id="ev-end" type="datetime-local"></div><div class="field"><div class="field-label">Event Name</div><input class="admin-input" id="ev-name" placeholder="Gaana Bajaana Edition 2"></div>
         <div class="field"><div class="field-label">Date (shown on site)</div><input class="admin-input" id="ev-date" placeholder="April 11, 2026"></div>
         <div class="field"><div class="field-label">Time</div><input class="admin-input" id="ev-time" placeholder="6:00 PM – 9:30 PM"></div>
         <div class="field"><div class="field-label">Venue</div><input class="admin-input" id="ev-venue" placeholder="McDonald's, Narepally"></div>
@@ -174,7 +177,7 @@ header{background:var(--dark2);border-bottom:1px solid var(--border);padding:14p
       <div class="card-title">🔗 Links, Pricing & Config</div>
       <div class="section-heading">Registration & Payments</div>
       <div class="grid-2" style="margin-bottom:12px;">
-        <div class="field"><div class="field-label">Registration Form URL</div><input class="admin-input" id="lk-reglink" placeholder="https://forms.gle/..."></div>
+        <div class="field"><div class="field-label">Waitlist URL (optional)</div><input id="lk-waitlist" class="admin-input" type="url" placeholder="https://..."></div><div class="field"><div class="field-label">Registration Form URL</div><input class="admin-input" id="lk-reglink" placeholder="https://forms.gle/..."></div>
         <div class="field"><div class="field-label">Early Bird Price (₹)</div><input class="admin-input" id="lk-earlyprice" type="number" placeholder="99"></div>
         <div class="field"><div class="field-label">Regular Price (₹)</div><input class="admin-input" id="lk-regprice" type="number" placeholder="149"></div>
         <div class="field"><div class="field-label">Total Seats</div><input class="admin-input" id="lk-seats" type="number" placeholder="100"></div>
@@ -434,40 +437,42 @@ header{background:var(--dark2);border-bottom:1px solid var(--border);padding:14p
 /* ═══════════════════════════════════════════════════════════════
    ★★★  CHANGE THESE FOR EVERY NEW EDITION  ★★★
    ═══════════════════════════════════════════════════════════════ */
-const ADMIN_PASSWORD = 'GB@Gaana2026';     // ← Admin panel password
-const SITE_URL       = 'https://anjireddyboda.github.io/gaana-bajaana'; // ← Your site URL
+const SITE_URL = location.origin; // ← Your site URL
 const GITHUB_BASE    = SITE_URL + '/';
 /* ─────────────────────────────────────────────────────────────── */
 
-firebase.initializeApp({
-  apiKey: 'AIzaSyDL7R7tT8RtXe8N4MI_iZXvDxMfbn95rXQ',
-  authDomain: 'gaana-bajaana-9210f.firebaseapp.com',
-  projectId: 'gaana-bajaana-9210f',
-  storageBucket: 'gaana-bajaana-9210f.firebasestorage.app',
-  messagingSenderId: '211802419467',
-  appId: '1:211802419467:web:6da1d0673a80278759720e'
-});
+firebase.initializeApp(window.GB_FIREBASE_CONFIG);
 const db = firebase.firestore();
 
 /* ── AUTH ─────────────────────────────────────────────────────── */
-function doLogin() {
-  if (document.getElementById('pw-input').value === ADMIN_PASSWORD) {
-    sessionStorage.setItem('gb_admin','1');
-    document.getElementById('login-screen').style.display = 'none';
-    document.getElementById('dashboard').style.display = 'block';
-    document.querySelector('.preview-btn').href = SITE_URL;
-    initDashboard();
-  } else {
-    document.getElementById('login-error').style.display = 'block';
-  }
+const auth = firebase.auth();
+let dashboardStarted=false;
+function authMessage(message){const err=document.getElementById('login-error');err.textContent=message;err.style.display='block';}
+async function doLogin(google=false) {
+  const err=document.getElementById('login-error');err.style.display='none';
+  try {
+    await auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
+    const result=google
+      ? await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider())
+      : await auth.signInWithEmailAndPassword(document.getElementById('admin-email').value.trim(),document.getElementById('pw-input').value);
+    if(!result.user.emailVerified){await result.user.sendEmailVerification();authMessage('Verification email sent. Verify your email and sign in again.');await auth.signOut();}
+  } catch(e) { authMessage('Sign-in failed. Check your account and Firebase authorized domains.'); }
 }
-function doLogout() { sessionStorage.removeItem('gb_admin'); location.reload(); }
-if (sessionStorage.getItem('gb_admin') === '1') {
-  document.getElementById('login-screen').style.display = 'none';
-  document.getElementById('dashboard').style.display = 'block';
-  document.querySelector('.preview-btn').href = SITE_URL;
-  initDashboard();
-}
+async function doLogout() { await auth.signOut(); location.reload(); }
+auth.onAuthStateChanged(async user=>{
+  if(!user)return;
+  const info=document.getElementById('staff-account');
+  if(!user.emailVerified){authMessage('Verify your email before accessing the dashboard.');return;}
+  info.textContent='Signed in. Your account UID: '+user.uid;
+  info.style.display='block';
+  try {
+    if(await getRole(user,db)!=='admin') {authMessage('This account is not assigned the administrator role.');return;}
+    document.getElementById('login-screen').style.display='none';
+    document.getElementById('dashboard').style.display='block';
+    document.querySelector('.preview-btn').href=SITE_URL;
+    if(!dashboardStarted){dashboardStarted=true;initDashboard();}
+  } catch(e){authMessage('Account authenticated; database access is not enabled yet. Contact the project owner.');}
+});
 
 /* ── TABS ─────────────────────────────────────────────────────── */
 const TAB_IDS = ['event','links','counter','pastevents','registrations','sponsors','faq','reels','gallery','team','songs','wall','photos','messages','reviews','reminders'];
@@ -481,11 +486,11 @@ function switchTab(name) {
 function fmtDate(ts) { if (!ts) return '—'; const d = ts.toDate ? ts.toDate() : new Date(ts); return d.toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}); }
 function showToast(id) { const el = document.getElementById(id); if(!el) return; el.style.display='block'; setTimeout(()=>el.style.display='none',3000); }
 function g(id) { return document.getElementById(id); }
-function resolveImg(url) { if(!url) return ''; if(url.startsWith('http')||url.startsWith('//')) return url; return GITHUB_BASE + url; }
+function resolveImg(url) { return assetURL(url); }
 function imgThumb(url) {
   const r = resolveImg(url);
   if(!r) return '—';
-  return `<img src="${r}" class="thumb" onerror="this.outerHTML='<span style=font-size:10px;color:rgba(255,255,255,0.3)>No img</span>'">`;
+  return `<img src="${urlAttr(r,{relative:true})}" class="thumb" onerror="this.outerHTML='<span style=font-size:10px;color:rgba(255,255,255,0.3)>No img</span>'">`;
 }
 
 /* ── EDIT MODAL ───────────────────────────────────────────────── */
@@ -495,10 +500,10 @@ function openEditModal(title, fields, collection, docId, currentData) {
   g('edit-modal-title').textContent = title;
   g('edit-modal-body').innerHTML = fields.map(f => `
     <div class="field" style="margin-bottom:12px;">
-      <div class="field-label">${f.label}</div>
+      <div class="field-label">${escapeHTML(f.label)}</div>
       ${f.type==='textarea'
-        ? `<textarea class="admin-input admin-textarea" id="ef-${f.key}" rows="3">${currentData[f.key]||''}</textarea>`
-        : `<input class="admin-input" id="ef-${f.key}" type="${f.type||'text'}" value="${(currentData[f.key]||'').toString().replace(/"/g,'&quot;')}" placeholder="${f.placeholder||''}">`
+        ? `<textarea class="admin-input admin-textarea" id="ef-${escapeHTML(f.key)}" rows="3">${escapeHTML(currentData[f.key]||'')}</textarea>`
+        : `<input class="admin-input" id="ef-${escapeHTML(f.key)}" type="${escapeHTML(f.type||'text')}" value="${escapeHTML(currentData[f.key]||'')}" placeholder="${escapeHTML(f.placeholder||'')}">`
       }
     </div>`).join('');
   editCtx.fields = fields;
@@ -535,18 +540,19 @@ function listenConfig() {
   db.collection('config').doc('event').onSnapshot(doc => {
     if (!doc.exists) return;
     const d = doc.data();
-    const count = d.registeredCount||0, total = d.totalSeats||100, checkin = d.checkInCount||0;
+    const count = d.registeredCount||0, total = d.totalSeats||100, checkin = d.checkInCount||0; if(d.editionId) db.collection('eventAttendance').doc(d.editionId).get().then(s=>{if(s.exists){g('qs-checkin').textContent=s.data().count;g('checkin-display').textContent=s.data().count;}}).catch(()=>{});
     g('qs-registered').textContent = count;
     g('qs-seats').textContent = Math.max(total-count,0);
     g('qs-checkin').textContent = checkin;
     g('checkin-display').textContent = checkin;
+    g('ev-edition').value=d.editionNumber||'';g('ev-checkin-enabled').value=String(d.checkInEnabled===true); g('ev-status').value=d.registrationStatus||'closed'; g('ev-start').value=d.startIST||''; g('ev-end').value=d.endIST||'';
     if(d.eventName) g('ev-name').value=d.eventName;
     if(d.date) g('ev-date').value=d.date;
     if(d.time) g('ev-time').value=d.time;
     if(d.venue) g('ev-venue').value=d.venue;
     if(d.city) g('ev-city').value=d.city;
     if(d.heroEyebrow) g('ev-eyebrow').value=d.heroEyebrow;
-    if(d.registrationLink) g('lk-reglink').value=d.registrationLink;
+    if(d.registrationLink) g('lk-reglink').value=d.registrationLink;g('lk-waitlist').value=d.waitlistLink||'';
     if(d.earlyBirdPrice) g('lk-earlyprice').value=d.earlyBirdPrice;
     if(d.regularPrice) g('lk-regprice').value=d.regularPrice;
     if(d.totalSeats) g('lk-seats').value=d.totalSeats;
@@ -561,11 +567,13 @@ function listenConfig() {
   });
 }
 async function saveEventDetails() {
-  await db.collection('config').doc('event').set({eventName:g('ev-name').value.trim(),date:g('ev-date').value.trim(),time:g('ev-time').value.trim(),venue:g('ev-venue').value.trim(),city:g('ev-city').value.trim(),heroEyebrow:g('ev-eyebrow').value.trim()},{merge:true});
+  const editionNumber=Number(g('ev-edition').value), registrationStatus=g('ev-status').value, startIST=g('ev-start').value, endIST=g('ev-end').value;
+  if(!Number.isInteger(editionNumber)||editionNumber<1||!startIST||!endIST||startIST>=endIST){alert('Enter a valid edition and start/end times.');return;}
+  await db.collection('config').doc('event').set({editionNumber,editionId:String(editionNumber),checkInEnabled:g('ev-checkin-enabled').value==='true',registrationStatus,startIST,endIST,eventName:g('ev-name').value.trim(),date:g('ev-date').value.trim(),time:g('ev-time').value.trim(),venue:g('ev-venue').value.trim(),city:g('ev-city').value.trim(),heroEyebrow:g('ev-eyebrow').value.trim()},{merge:true});
   showToast('toast-event');
 }
 async function saveLinks() {
-  await db.collection('config').doc('event').set({registrationLink:g('lk-reglink').value.trim(),earlyBirdPrice:parseInt(g('lk-earlyprice').value)||99,regularPrice:parseInt(g('lk-regprice').value)||149,totalSeats:parseInt(g('lk-seats').value)||100,whatsappNumber:g('lk-wanum').value.trim(),whatsappCommunity:g('lk-wacomm').value.trim(),instagram:g('lk-ig').value.trim().replace('@',''),email:g('lk-email').value.trim(),mapsEmbedUrl:g('lk-mapsembed').value.trim(),mapsLink:g('lk-mapslink').value.trim()},{merge:true});
+  await db.collection('config').doc('event').set({waitlistLink:g('lk-waitlist').value.trim(),registrationLink:g('lk-reglink').value.trim(),earlyBirdPrice:parseInt(g('lk-earlyprice').value)||99,regularPrice:parseInt(g('lk-regprice').value)||149,totalSeats:parseInt(g('lk-seats').value)||100,whatsappNumber:g('lk-wanum').value.trim(),whatsappCommunity:g('lk-wacomm').value.trim(),instagram:g('lk-ig').value.trim().replace('@',''),email:g('lk-email').value.trim(),mapsEmbedUrl:g('lk-mapsembed').value.trim(),mapsLink:g('lk-mapslink').value.trim()},{merge:true});
   showToast('toast-links');
 }
 async function saveCounter() {
@@ -635,17 +643,17 @@ function renderPastEvents() {
   g('pe-empty').style.display = allPastEvents.length ? 'none' : 'block';
   tbody.innerHTML = allPastEvents.map((pe,i) => `
     <tr>
-      <td><strong style="color:var(--gold);font-family:'Bebas Neue',sans-serif;font-size:18px;">Ed.${pe.editionNumber||'?'}</strong></td>
+      <td><strong style="color:var(--gold);font-family:'Bebas Neue',sans-serif;font-size:18px;">Ed.${escapeHTML(pe.editionNumber||'?')}</strong></td>
       <td>${imgThumb(pe.posterUrl)}</td>
-      <td><strong>${pe.title||'—'}</strong></td>
-      <td style="font-size:11px;color:rgba(255,255,255,0.5);">${pe.date||'—'}</td>
-      <td style="font-size:11px;color:rgba(255,255,255,0.4);max-width:120px;">${pe.venue||'—'}</td>
-      <td style="font-family:'Bebas Neue',sans-serif;font-size:18px;color:var(--gold);">${pe.attendedCount||0}</td>
-      <td style="font-family:'Bebas Neue',sans-serif;font-size:18px;color:rgba(255,255,255,0.5);">${pe.songs||0}</td>
-      <td>${pe.order||'—'}</td>
+      <td><strong>${escapeHTML(pe.title||'—')}</strong></td>
+      <td style="font-size:11px;color:rgba(255,255,255,0.5);">${escapeHTML(pe.date||'—')}</td>
+      <td style="font-size:11px;color:rgba(255,255,255,0.4);max-width:120px;">${escapeHTML(pe.venue||'—')}</td>
+      <td style="font-family:'Bebas Neue',sans-serif;font-size:18px;color:var(--gold);">${escapeHTML(pe.attendedCount||0)}</td>
+      <td style="font-family:'Bebas Neue',sans-serif;font-size:18px;color:rgba(255,255,255,0.5);">${escapeHTML(pe.songs||0)}</td>
+      <td>${escapeHTML(pe.order||'—')}</td>
       <td style="white-space:nowrap;">
-        <button class="action-btn edit-btn" onclick="editPastEdition('${pe.id}')">Edit</button>
-        <button class="action-btn delete-btn" onclick="deletePastEdition('${pe.id}')">Delete</button>
+        <button class="action-btn edit-btn" onclick="editPastEdition(${jsArg(pe.id)})">Edit</button>
+        <button class="action-btn delete-btn" onclick="deletePastEdition(${jsArg(pe.id)})">Delete</button>
       </td>
     </tr>`).join('');
 }
@@ -653,7 +661,7 @@ function renderPastEvents() {
 /* ── REGISTRATIONS ────────────────────────────────────────────── */
 let regFilter = 'all';
 async function loadRegistrations() {
-  const snap = await db.collection('registrations').orderBy('timestamp','desc').get().catch(()=>({docs:[]}));
+  const snap = await db.collection('registrations').orderBy('timestamp','desc').get();
   allRegistrations = snap.docs.map(d=>({id:d.id,...d.data()}));
   renderRegistrations();
   g('badge-reg').textContent = allRegistrations.length;
@@ -673,20 +681,20 @@ function renderRegistrations() {
   tbody.innerHTML = list.map((r,i)=>`
     <tr>
       <td style="color:rgba(255,255,255,0.3);">${i+1}</td>
-      <td><strong style="color:var(--gold);font-size:11px;">${r.regId||'—'}</strong></td>
-      <td><strong>${r.name||'—'}</strong></td>
-      <td style="font-size:11px;color:rgba(255,255,255,0.4);">${r.email||'—'}</td>
-      <td style="font-size:11px;">${r.whatsapp||'—'}</td>
-      <td style="font-size:11px;">${r.age||'—'}</td>
-      <td style="font-size:11px;">${r.gender||'—'}</td>
-      <td style="font-size:11px;max-width:100px;overflow:hidden;text-overflow:ellipsis;">${r.favSong||'—'}</td>
-      <td style="font-size:11px;">${r.paymentMethod||'—'}</td>
-      <td style="font-size:11px;max-width:100px;overflow:hidden;text-overflow:ellipsis;">${r.utr||'—'}</td>
-      <td>${r.transactionPhoto&&r.transactionPhoto!=='Not provided'?`<a href="${r.transactionPhoto}" target="_blank" style="color:var(--gold);font-size:11px;">View</a>`:'—'}</td>
-      <td><span class="${r.paymentStatus==='Verified'?'badge-verified':'badge-pending'}">${r.paymentStatus||'Pending'}</span></td>
+      <td><strong style="color:var(--gold);font-size:11px;">${escapeHTML(r.regId||'—')}</strong></td>
+      <td><strong>${escapeHTML(r.name||'—')}</strong></td>
+      <td style="font-size:11px;color:rgba(255,255,255,0.4);">${escapeHTML(r.email||'—')}</td>
+      <td style="font-size:11px;">${escapeHTML(r.whatsapp||'—')}</td>
+      <td style="font-size:11px;">${escapeHTML(r.age||'—')}</td>
+      <td style="font-size:11px;">${escapeHTML(r.gender||'—')}</td>
+      <td style="font-size:11px;max-width:100px;overflow:hidden;text-overflow:ellipsis;">${escapeHTML(r.favSong||'—')}</td>
+      <td style="font-size:11px;">${escapeHTML(r.paymentMethod||'—')}</td>
+      <td style="font-size:11px;max-width:100px;overflow:hidden;text-overflow:ellipsis;">${escapeHTML(r.utr||'—')}</td>
+      <td>${r.transactionPhoto&&r.transactionPhoto!=='Not provided'?`<a href="${urlAttr(r.transactionPhoto)}" target="_blank" rel="noopener noreferrer" style="color:var(--gold);font-size:11px;">View</a>`:'—'}</td>
+      <td><span class="${r.paymentStatus==='Verified'?'badge-verified':'badge-pending'}">${escapeHTML(r.paymentStatus||'Pending')}</span></td>
       <td style="white-space:nowrap;">
-        ${r.paymentStatus!=='Verified'?`<button class="action-btn approve-btn" onclick="verifyPayment('${r.id}',this)">✓ Verify</button>`:''}
-        <button class="action-btn delete-btn" onclick="deleteReg('${r.id}')">Delete</button>
+        ${r.paymentStatus!=='Verified'?`<button class="action-btn approve-btn" onclick="verifyPayment(${jsArg(r.id)},this)">✓ Verify</button>`:''}
+        <button class="action-btn delete-btn" onclick="deleteReg(${jsArg(r.id)})">Delete</button>
       </td>
     </tr>`).join('');
 }
@@ -702,26 +710,26 @@ async function deleteReg(id) {
   allRegistrations=allRegistrations.filter(x=>x.id!==id);renderRegistrations();
 }
 function exportToCSV() {
-  const headers=['Reg ID','Name','Email','WhatsApp','Age','Gender','Fav Song','Payment Method','UTR','Payment Status'];
-  const rows=allRegistrations.map(r=>[r.regId,r.name,r.email,r.whatsapp,r.age,r.gender,r.favSong,r.paymentMethod,r.utr,r.paymentStatus].map(x=>`"${x||''}"`).join(','));
-  const csv='data:text/csv;charset=utf-8,'+[headers.join(','),...rows].join('\n');
-  const a=document.createElement('a');a.href=encodeURI(csv);a.download='GB_Registrations.csv';a.click();
+  const headers=['Reg ID','Name','Email','WhatsApp','Age','Gender','Fav Song','Payment Method','UTR','Payment Status','Attended','Check-in time'];
+  const rows=allRegistrations.map(r=>[r.regId,r.name,r.email,r.whatsapp,r.age,r.gender,r.favSong,r.paymentMethod,r.utr,r.paymentStatus,r.attended===true?'Yes':'No',r.checkedInAt?.toDate?.().toISOString()||r.checkedInAt||''].map(csvCell).join(','));
+  const csv=URL.createObjectURL(new Blob([[headers.join(','),...rows].join('\n')],{type:"text/csv;charset=utf-8"}));
+  const a=document.createElement('a');a.href=csv;a.download='GB_Registrations.csv';a.click();
 }
 
 /* ── SONG VOTES ───────────────────────────────────────────────── */
 async function loadSongs() {
-  const snap=await db.collection('songVotes').orderBy('votes','desc').get();
-  allSongs=snap.docs.map(d=>({id:d.id,...d.data()}));renderSongs();
+  const cfg=await db.collection('config').doc('event').get(); const edition=String(cfg.data()?.editionNumber||8); const snap=await db.collection('eventSongVotes').doc(edition).collection('songs').orderBy('votes','desc').get();
+  allSongs=snap.docs.filter(d=>!d.data().hidden).map(d=>({id:d.id,...d.data()}));renderSongs();
   let total=0;allSongs.forEach(s=>total+=(s.votes||0));g('qs-votes').textContent=total;
 }
 function renderSongs() {
   const tbody=g('songs-tbody');g('songs-empty').style.display=allSongs.length?'none':'block';
   const medals=['🥇','🥈','🥉'];
-  tbody.innerHTML=allSongs.map((s,i)=>`<tr><td><span style="font-size:18px;">${medals[i]||i+1}</span></td><td><strong>${s.song||'—'}</strong></td><td style="color:rgba(255,255,255,0.4);font-size:11px;">${s.artist||'—'}</td><td><span style="font-family:'Bebas Neue',sans-serif;font-size:22px;color:var(--gold);">${s.votes||0}</span></td><td><button class="action-btn delete-btn" onclick="deleteSong('${s.id}')">Remove</button></td></tr>`).join('');
+  tbody.innerHTML=allSongs.map((s,i)=>`<tr><td><span style="font-size:18px;">${medals[i]||i+1}</span></td><td><strong>${escapeHTML(s.song||'—')}</strong></td><td style="color:rgba(255,255,255,0.4);font-size:11px;">${escapeHTML(s.artist||'—')}</td><td><span style="font-family:'Bebas Neue',sans-serif;font-size:22px;color:var(--gold);">${escapeHTML(s.votes||0)}</span></td><td><button class="action-btn delete-btn" onclick="deleteSong(${jsArg(s.id)})">Remove</button></td></tr>`).join('');
 }
 async function deleteSong(id) {
   if(!confirm('Remove from leaderboard?'))return;
-  await db.collection('songVotes').doc(id).delete();
+  const cfg=await db.collection('config').doc('event').get();await db.collection('eventSongVotes').doc(String(cfg.data()?.editionNumber||8)).collection('songs').doc(id).update({hidden:true});
   allSongs=allSongs.filter(x=>x.id!==id);renderSongs();
 }
 
@@ -730,66 +738,67 @@ async function loadSponsors(){const snap=await db.collection('sponsors').orderBy
 async function addSponsor(){const name=g('sp-name').value.trim();if(!name){alert('Enter name.');return;}await db.collection('sponsors').add({name,logoUrl:g('sp-logo').value.trim(),website:g('sp-website').value.trim(),order:parseInt(g('sp-order').value)||1,active:true,timestamp:firebase.firestore.FieldValue.serverTimestamp()});['sp-name','sp-logo','sp-website','sp-order'].forEach(id=>g(id).value='');showToast('toast-sponsor');loadSponsors();}
 function editSponsor(id){const s=allSponsors.find(x=>x.id===id);if(!s)return;openEditModal('Edit Sponsor',[{key:'name',label:'Name'},{key:'logoUrl',label:'Logo URL or filename'},{key:'website',label:'Website'},{key:'order',label:'Order',type:'number'}],'sponsors',id,s);}
 async function deleteSponsor(id){if(!confirm('Remove?'))return;await db.collection('sponsors').doc(id).delete();allSponsors=allSponsors.filter(x=>x.id!==id);renderSponsors();}
-function renderSponsors(){const tbody=g('sponsors-tbody');g('sponsors-empty').style.display=allSponsors.length?'none':'block';tbody.innerHTML=allSponsors.map(s=>`<tr><td>${imgThumb(s.logoUrl)}</td><td><strong>${s.name||'—'}</strong></td><td style="font-size:11px;">${s.website||'—'}</td><td>${s.order||'—'}</td><td><button class="action-btn edit-btn" onclick="editSponsor('${s.id}')">Edit</button><button class="action-btn delete-btn" onclick="deleteSponsor('${s.id}')">Delete</button></td></tr>`).join('');}
+function renderSponsors(){const tbody=g('sponsors-tbody');g('sponsors-empty').style.display=allSponsors.length?'none':'block';tbody.innerHTML=allSponsors.map(s=>`<tr><td>${imgThumb(s.logoUrl)}</td><td><strong>${escapeHTML(s.name||'—')}</strong></td><td style="font-size:11px;">${escapeHTML(s.website||'—')}</td><td>${escapeHTML(s.order||'—')}</td><td><button class="action-btn edit-btn" onclick="editSponsor(${jsArg(s.id)})">Edit</button><button class="action-btn delete-btn" onclick="deleteSponsor(${jsArg(s.id)})">Delete</button></td></tr>`).join('');}
 
 /* ── FAQ ──────────────────────────────────────────────────────── */
 async function loadFAQ(){const snap=await db.collection('faqItems').orderBy('order','asc').get();allFAQ=snap.docs.map(d=>({id:d.id,...d.data()}));renderFAQ();}
 async function addFAQ(){const q=g('faq-q').value.trim(),a=g('faq-a').value.trim();if(!q||!a){alert('Fill question and answer.');return;}await db.collection('faqItems').add({question:q,answer:a,order:parseInt(g('faq-order').value)||1,active:true,timestamp:firebase.firestore.FieldValue.serverTimestamp()});['faq-q','faq-a','faq-order'].forEach(id=>g(id).value='');showToast('toast-faq');loadFAQ();}
 function editFAQ(id){const f=allFAQ.find(x=>x.id===id);if(!f)return;openEditModal('Edit FAQ',[{key:'question',label:'Question'},{key:'answer',label:'Answer',type:'textarea'},{key:'order',label:'Order',type:'number'}],'faqItems',id,f);}
 async function deleteFAQ(id){if(!confirm('Delete?'))return;await db.collection('faqItems').doc(id).delete();allFAQ=allFAQ.filter(x=>x.id!==id);renderFAQ();}
-function renderFAQ(){const tbody=g('faq-tbody');g('faq-empty').style.display=allFAQ.length?'none':'block';tbody.innerHTML=allFAQ.map((f,i)=>`<tr><td>${i+1}</td><td style="font-weight:600;max-width:180px;">${f.question||'—'}</td><td><div class="review-text">${f.answer||'—'}</div></td><td>${f.order||'—'}</td><td><button class="action-btn edit-btn" onclick="editFAQ('${f.id}')">Edit</button><button class="action-btn delete-btn" onclick="deleteFAQ('${f.id}')">Delete</button></td></tr>`).join('');}
+function renderFAQ(){const tbody=g('faq-tbody');g('faq-empty').style.display=allFAQ.length?'none':'block';tbody.innerHTML=allFAQ.map((f,i)=>`<tr><td>${i+1}</td><td style="font-weight:600;max-width:180px;">${escapeHTML(f.question||'—')}</td><td><div class="review-text">${escapeHTML(f.answer||'—')}</div></td><td>${escapeHTML(f.order||'—')}</td><td><button class="action-btn edit-btn" onclick="editFAQ(${jsArg(f.id)})">Edit</button><button class="action-btn delete-btn" onclick="deleteFAQ(${jsArg(f.id)})">Delete</button></td></tr>`).join('');}
 
 /* ── REELS ────────────────────────────────────────────────────── */
 async function loadReels(){const snap=await db.collection('reelItems').orderBy('order','asc').get();allReels=snap.docs.map(d=>({id:d.id,...d.data()}));renderReels();}
 async function addReel(){const url=g('reel-url').value.trim();if(!url){alert('Enter URL.');return;}await db.collection('reelItems').add({embedUrl:url,order:parseInt(g('reel-order').value)||1,active:true,timestamp:firebase.firestore.FieldValue.serverTimestamp()});g('reel-url').value='';g('reel-order').value='';showToast('toast-reel');loadReels();}
 function editReel(id){const r=allReels.find(x=>x.id===id);if(!r)return;openEditModal('Edit Reel',[{key:'embedUrl',label:'Embed URL'},{key:'order',label:'Order',type:'number'}],'reelItems',id,r);}
 async function deleteReel(id){if(!confirm('Remove?'))return;await db.collection('reelItems').doc(id).delete();allReels=allReels.filter(x=>x.id!==id);renderReels();}
-function renderReels(){const tbody=g('reels-tbody');g('reels-empty').style.display=allReels.length?'none':'block';tbody.innerHTML=allReels.map((r,i)=>`<tr><td>${i+1}</td><td style="font-size:11px;max-width:260px;overflow:hidden;text-overflow:ellipsis;">${r.embedUrl||'—'}</td><td>${r.order||'—'}</td><td><button class="action-btn edit-btn" onclick="editReel('${r.id}')">Edit</button><button class="action-btn delete-btn" onclick="deleteReel('${r.id}')">Delete</button></td></tr>`).join('');}
+function renderReels(){const tbody=g('reels-tbody');g('reels-empty').style.display=allReels.length?'none':'block';tbody.innerHTML=allReels.map((r,i)=>`<tr><td>${i+1}</td><td style="font-size:11px;max-width:260px;overflow:hidden;text-overflow:ellipsis;">${escapeHTML(r.embedUrl||'—')}</td><td>${escapeHTML(r.order||'—')}</td><td><button class="action-btn edit-btn" onclick="editReel(${jsArg(r.id)})">Edit</button><button class="action-btn delete-btn" onclick="deleteReel(${jsArg(r.id)})">Delete</button></td></tr>`).join('');}
 
 /* ── GALLERY ──────────────────────────────────────────────────── */
 async function loadGallery(){const snap=await db.collection('galleryStatic').orderBy('order','asc').get();allGallery=snap.docs.map(d=>({id:d.id,...d.data()}));renderGallery();}
 async function addGalleryPhoto(){const url=g('gal-url').value.trim();if(!url){alert('Enter URL.');return;}await db.collection('galleryStatic').add({imageUrl:url,caption:g('gal-caption').value.trim(),order:parseInt(g('gal-order').value)||1,active:true,timestamp:firebase.firestore.FieldValue.serverTimestamp()});['gal-url','gal-caption','gal-order'].forEach(id=>g(id).value='');showToast('toast-gallery');loadGallery();}
 function editGallery(id){const ga=allGallery.find(x=>x.id===id);if(!ga)return;openEditModal('Edit Photo',[{key:'imageUrl',label:'Image URL or filename'},{key:'caption',label:'Caption'},{key:'order',label:'Order',type:'number'}],'galleryStatic',id,ga);}
 async function deleteGalleryPhoto(id){if(!confirm('Remove?'))return;await db.collection('galleryStatic').doc(id).delete();allGallery=allGallery.filter(x=>x.id!==id);renderGallery();}
-function renderGallery(){const tbody=g('gallery-tbody');g('gallery-empty').style.display=allGallery.length?'none':'block';tbody.innerHTML=allGallery.map(ga=>`<tr><td>${imgThumb(ga.imageUrl)}</td><td>${ga.caption||'—'}</td><td>${ga.order||'—'}</td><td><button class="action-btn edit-btn" onclick="editGallery('${ga.id}')">Edit</button><button class="action-btn delete-btn" onclick="deleteGalleryPhoto('${ga.id}')">Delete</button></td></tr>`).join('');}
+function renderGallery(){const tbody=g('gallery-tbody');g('gallery-empty').style.display=allGallery.length?'none':'block';tbody.innerHTML=allGallery.map(ga=>`<tr><td>${imgThumb(ga.imageUrl)}</td><td>${escapeHTML(ga.caption||'—')}</td><td>${escapeHTML(ga.order||'—')}</td><td><button class="action-btn edit-btn" onclick="editGallery(${jsArg(ga.id)})">Edit</button><button class="action-btn delete-btn" onclick="deleteGalleryPhoto(${jsArg(ga.id)})">Delete</button></td></tr>`).join('');}
 
 /* ── TEAM ─────────────────────────────────────────────────────── */
 async function loadTeam(){const snap=await db.collection('teamMembers').orderBy('order','asc').get();allTeam=snap.docs.map(d=>({id:d.id,...d.data()}));renderTeam();}
 async function addTeamMember(){const name=g('tm-name').value.trim();if(!name){alert('Enter name.');return;}await db.collection('teamMembers').add({name,role:g('tm-role').value.trim(),initials:g('tm-initials').value.trim().toUpperCase(),order:parseInt(g('tm-order').value)||1,photoUrl:g('tm-photo').value.trim(),linkedin:g('tm-linkedin').value.trim(),bio:g('tm-bio').value.trim(),active:true,timestamp:firebase.firestore.FieldValue.serverTimestamp()});['tm-name','tm-role','tm-initials','tm-order','tm-photo','tm-linkedin','tm-bio'].forEach(id=>g(id).value='');showToast('toast-team');loadTeam();}
 function editTeam(id){const t=allTeam.find(x=>x.id===id);if(!t)return;openEditModal('Edit Team Member',[{key:'name',label:'Full Name'},{key:'role',label:'Role'},{key:'initials',label:'Initials'},{key:'order',label:'Order',type:'number'},{key:'photoUrl',label:'Photo URL or filename'},{key:'linkedin',label:'LinkedIn URL'},{key:'bio',label:'Bio',type:'textarea'}],'teamMembers',id,t);}
 async function deleteTeamMember(id){if(!confirm('Remove?'))return;await db.collection('teamMembers').doc(id).delete();allTeam=allTeam.filter(x=>x.id!==id);renderTeam();}
-function renderTeam(){const tbody=g('team-tbody');g('team-empty').style.display=allTeam.length?'none':'block';tbody.innerHTML=allTeam.map((t,i)=>`<tr><td>${i+1}</td><td>${imgThumb(t.photoUrl)||`<div style="width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,rgba(245,200,66,0.2),rgba(255,87,51,0.1));display:flex;align-items:center;justify-content:center;font-family:Bebas Neue,sans-serif;font-size:16px;color:#F5C842;">${t.initials||'?'}</div>`}</td><td><strong>${t.name||'—'}</strong></td><td>${t.role||'—'}</td><td>${t.order||'—'}</td><td><button class="action-btn edit-btn" onclick="editTeam('${t.id}')">Edit</button><button class="action-btn delete-btn" onclick="deleteTeamMember('${t.id}')">Delete</button></td></tr>`).join('');}
+function renderTeam(){const tbody=g('team-tbody');g('team-empty').style.display=allTeam.length?'none':'block';tbody.innerHTML=allTeam.map((t,i)=>`<tr><td>${i+1}</td><td>${imgThumb(t.photoUrl)||`<div style="width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,rgba(245,200,66,0.2),rgba(255,87,51,0.1));display:flex;align-items:center;justify-content:center;font-family:Bebas Neue,sans-serif;font-size:16px;color:#F5C842;">${escapeHTML(t.initials||'?')}</div>`}</td><td><strong>${escapeHTML(t.name||'—')}</strong></td><td>${escapeHTML(t.role||'—')}</td><td>${escapeHTML(t.order||'—')}</td><td><button class="action-btn edit-btn" onclick="editTeam(${jsArg(t.id)})">Edit</button><button class="action-btn delete-btn" onclick="deleteTeamMember(${jsArg(t.id)})">Delete</button></td></tr>`).join('');}
 
 /* ── WALL ─────────────────────────────────────────────────────── */
 async function loadWall(){const snap=await db.collection('attendees').orderBy('timestamp','desc').get();allWall=snap.docs.map(d=>({id:d.id,...d.data()}));renderWall();}
 async function addWallName(){const name=g('wall-name').value.trim();if(!name)return;await db.collection('attendees').add({name,approved:true,timestamp:firebase.firestore.FieldValue.serverTimestamp()});g('wall-name').value='';showToast('toast-wall');loadWall();}
 function editWallName(id){const w=allWall.find(x=>x.id===id);if(!w)return;openEditModal('Edit Name',[{key:'name',label:'Name'}],'attendees',id,w);}
 async function deleteWallName(id){if(!confirm('Remove?'))return;await db.collection('attendees').doc(id).delete();allWall=allWall.filter(x=>x.id!==id);renderWall();}
-function renderWall(){const tbody=g('wall-tbody');g('wall-empty').style.display=allWall.length?'none':'block';tbody.innerHTML=allWall.map((w,i)=>`<tr><td>${i+1}</td><td><strong>${w.name||'—'}</strong></td><td style="font-size:10px;">${fmtDate(w.timestamp)}</td><td><button class="action-btn edit-btn" onclick="editWallName('${w.id}')">Edit</button><button class="action-btn delete-btn" onclick="deleteWallName('${w.id}')">Remove</button></td></tr>`).join('');}
+function renderWall(){const tbody=g('wall-tbody');g('wall-empty').style.display=allWall.length?'none':'block';tbody.innerHTML=allWall.map((w,i)=>`<tr><td>${i+1}</td><td><strong>${escapeHTML(w.name||'—')}</strong></td><td style="font-size:10px;">${fmtDate(w.timestamp)}</td><td><button class="action-btn edit-btn" onclick="editWallName(${jsArg(w.id)})">Edit</button><button class="action-btn delete-btn" onclick="deleteWallName(${jsArg(w.id)})">Remove</button></td></tr>`).join('');}
 
 /* ── PHOTOS ───────────────────────────────────────────────────── */
 async function loadPhotos(){const snap=await db.collection('photoSubmissions').orderBy('timestamp','desc').get();allPhotos=snap.docs.map(d=>({id:d.id,...d.data()}));renderPhotos();const p=allPhotos.filter(x=>!x.approved).length;g('badge-photos').textContent=p;g('qs-photos').textContent=p;}
-function renderPhotos(){const tbody=g('photos-tbody');g('photos-empty').style.display=allPhotos.length?'none':'block';tbody.innerHTML=allPhotos.map((p,i)=>`<tr><td>${i+1}</td><td><a href="${p.photoUrl||''}" target="_blank"><img src="${p.photoUrl||''}" class="thumb" onerror="this.style.display='none'"></a></td><td><strong>${p.submitterName||'—'}</strong></td><td style="font-size:11px;">${p.caption||'—'}</td><td style="font-size:10px;">${fmtDate(p.timestamp)}</td><td><span class="${p.approved?'badge-live':'badge-pending'}">${p.approved?'✓ Live':'⏳ Pending'}</span></td><td style="white-space:nowrap;">${!p.approved?`<button class="action-btn approve-btn" onclick="approvePhoto('${p.id}',this)">Approve</button>`:''}<button class="action-btn delete-btn" onclick="deletePhoto('${p.id}')">Delete</button></td></tr>`).join('');}
+function renderPhotos(){const tbody=g('photos-tbody');g('photos-empty').style.display=allPhotos.length?'none':'block';tbody.innerHTML=allPhotos.map((p,i)=>`<tr><td>${i+1}</td><td><a href="${urlAttr(p.photoUrl||'')}" target="_blank" rel="noopener noreferrer"><img src="${urlAttr(p.photoUrl||'')}" class="thumb" onerror="this.style.display='none'"></a></td><td><strong>${escapeHTML(p.submitterName||'—')}</strong></td><td style="font-size:11px;">${escapeHTML(p.caption||'—')}</td><td style="font-size:10px;">${fmtDate(p.timestamp)}</td><td><span class="${p.approved?'badge-live':'badge-pending'}">${p.approved?'✓ Live':'⏳ Pending'}</span></td><td style="white-space:nowrap;">${!p.approved?`<button class="action-btn approve-btn" onclick="approvePhoto(${jsArg(p.id)},this)">Approve</button>`:''}<button class="action-btn delete-btn" onclick="deletePhoto(${jsArg(p.id)})">Delete</button></td></tr>`).join('');}
 async function approvePhoto(id,btn){btn.textContent='...';btn.disabled=true;await db.collection('photoSubmissions').doc(id).update({approved:true});const p=allPhotos.find(x=>x.id===id);if(p)p.approved=true;renderPhotos();}
 async function deletePhoto(id){if(!confirm('Delete?'))return;await db.collection('photoSubmissions').doc(id).delete();allPhotos=allPhotos.filter(x=>x.id!==id);renderPhotos();}
 
 /* ── MESSAGES ─────────────────────────────────────────────────── */
 async function loadMessages(){const snap=await db.collection('messages').orderBy('timestamp','desc').get();allMsgs=snap.docs.map(d=>({id:d.id,...d.data()}));renderMessages();const u=allMsgs.filter(m=>!m.read).length;g('badge-msg').textContent=u;g('qs-messages').textContent=u;}
-function renderMessages(){const tbody=g('msg-tbody');g('msg-empty').style.display=allMsgs.length?'none':'block';tbody.innerHTML=allMsgs.map((m,i)=>`<tr><td>${i+1}</td><td><strong>${m.name||'—'}</strong>${!m.read?'<span style="background:var(--gold);color:#000;border-radius:20px;padding:1px 6px;font-size:9px;font-weight:700;margin-left:6px;">NEW</span>':''}</td><td style="font-size:11px;">${m.email||'—'}</td><td><div class="review-text">${m.message||'—'}</div></td><td style="font-size:10px;">${fmtDate(m.timestamp)}</td><td style="white-space:nowrap;"><a href="mailto:${m.email}" class="action-btn approve-btn" style="text-decoration:none;display:inline-block;" onclick="markMsgRead('${m.id}')">Reply</a><button class="action-btn delete-btn" onclick="deleteMsg('${m.id}')">Delete</button></td></tr>`).join('');}
+function renderMessages(){const tbody=g('msg-tbody');g('msg-empty').style.display=allMsgs.length?'none':'block';tbody.innerHTML=allMsgs.map((m,i)=>`<tr><td>${i+1}</td><td><strong>${escapeHTML(m.name||'—')}</strong>${!m.read?'<span style="background:var(--gold);color:#000;border-radius:20px;padding:1px 6px;font-size:9px;font-weight:700;margin-left:6px;">NEW</span>':''}</td><td style="font-size:11px;">${escapeHTML(m.email||'—')}</td><td><div class="review-text">${escapeHTML(m.message||'—')}</div></td><td style="font-size:10px;">${fmtDate(m.timestamp)}</td><td style="white-space:nowrap;"><a href="mailto:${encodeURIComponent(m.email||'')}" class="action-btn approve-btn" style="text-decoration:none;display:inline-block;" onclick="markMsgRead(${jsArg(m.id)})">Reply</a><button class="action-btn delete-btn" onclick="deleteMsg(${jsArg(m.id)})">Delete</button></td></tr>`).join('');}
 async function markMsgRead(id){await db.collection('messages').doc(id).update({read:true});const m=allMsgs.find(x=>x.id===id);if(m)m.read=true;renderMessages();}
 async function deleteMsg(id){if(!confirm('Delete?'))return;await db.collection('messages').doc(id).delete();allMsgs=allMsgs.filter(x=>x.id!==id);renderMessages();}
 
 /* ── TESTIMONIALS ─────────────────────────────────────────────── */
 async function loadTestimonials(){const snap=await db.collection('testimonials').orderBy('timestamp','desc').get();allTestis=snap.docs.map(d=>({id:d.id,...d.data()}));renderTestimonials();const p=allTestis.filter(t=>!t.approved).length;g('badge-testi').textContent=p;g('qs-reviews').textContent=p;}
-function renderTestimonials(){const tbody=g('testi-tbody');g('testi-empty').style.display=allTestis.length?'none':'block';tbody.innerHTML=allTestis.map((t,i)=>`<tr><td>${i+1}</td><td><strong>${t.name||'—'}</strong></td><td style="font-size:11px;">${t.handle||'—'}</td><td><span style="color:var(--gold);">${'★'.repeat(t.rating||5)}</span></td><td><div class="review-text">${t.text||'—'}</div></td><td style="font-size:10px;">${fmtDate(t.timestamp)}</td><td><span class="${t.approved?'badge-live':'badge-pending'}">${t.approved?'✓ Live':'⏳ Pending'}</span></td><td style="white-space:nowrap;">${!t.approved?`<button class="action-btn approve-btn" onclick="approveTesti('${t.id}',this)">Approve</button>`:''}<button class="action-btn delete-btn" onclick="deleteTesti('${t.id}')">Delete</button></td></tr>`).join('');}
+function renderTestimonials(){const tbody=g('testi-tbody');g('testi-empty').style.display=allTestis.length?'none':'block';tbody.innerHTML=allTestis.map((t,i)=>`<tr><td>${i+1}</td><td><strong>${escapeHTML(t.name||'—')}</strong></td><td style="font-size:11px;">${escapeHTML(t.handle||'—')}</td><td><span style="color:var(--gold);">${'★'.repeat(Math.max(0,Math.min(5,Number(t.rating)||0)))}</span></td><td><div class="review-text">${escapeHTML(t.text||'—')}</div></td><td style="font-size:10px;">${fmtDate(t.timestamp)}</td><td><span class="${t.approved?'badge-live':'badge-pending'}">${t.approved?'✓ Live':'⏳ Pending'}</span></td><td style="white-space:nowrap;">${!t.approved?`<button class="action-btn approve-btn" onclick="approveTesti(${jsArg(t.id)},this)">Approve</button>`:''}<button class="action-btn delete-btn" onclick="deleteTesti(${jsArg(t.id)})">Delete</button></td></tr>`).join('');}
 async function approveTesti(id,btn){btn.textContent='...';btn.disabled=true;await db.collection('testimonials').doc(id).update({approved:true});const t=allTestis.find(x=>x.id===id);if(t)t.approved=true;renderTestimonials();}
 async function deleteTesti(id){if(!confirm('Delete?'))return;await db.collection('testimonials').doc(id).delete();allTestis=allTestis.filter(x=>x.id!==id);renderTestimonials();}
 
 /* ── REMINDERS ────────────────────────────────────────────────── */
 async function loadReminders(){const snap=await db.collection('reminderOptIns').orderBy('timestamp','desc').get();allReminders=snap.docs.map(d=>({id:d.id,...d.data()}));renderReminders();}
-function renderReminders(){const tbody=g('reminders-tbody');g('reminders-empty').style.display=allReminders.length?'none':'block';tbody.innerHTML=allReminders.map((r,i)=>`<tr><td>${i+1}</td><td><strong>${r.name||'—'}</strong></td><td>${r.phone||'—'}</td><td style="font-size:10px;">${fmtDate(r.timestamp)}</td><td><a href="https://wa.me/${(r.phone||'').replace(/\D/g,'')}" target="_blank" class="action-btn approve-btn" style="text-decoration:none;display:inline-block;">WhatsApp</a><button class="action-btn delete-btn" onclick="deleteReminder('${r.id}')">Remove</button></td></tr>`).join('');}
+function renderReminders(){const tbody=g('reminders-tbody');g('reminders-empty').style.display=allReminders.length?'none':'block';tbody.innerHTML=allReminders.map((r,i)=>`<tr><td>${i+1}</td><td><strong>${escapeHTML(r.name||'—')}</strong></td><td>${escapeHTML(r.phone||'—')}</td><td style="font-size:10px;">${fmtDate(r.timestamp)}</td><td><a href="https://wa.me/${(r.phone||'').replace(/\D/g,'')}" target="_blank" rel="noopener noreferrer" class="action-btn approve-btn" style="text-decoration:none;display:inline-block;">WhatsApp</a><button class="action-btn delete-btn" onclick="deleteReminder(${jsArg(r.id)})">Remove</button></td></tr>`).join('');}
 async function deleteReminder(id){if(!confirm('Remove?'))return;await db.collection('reminderOptIns').doc(id).delete();allReminders=allReminders.filter(x=>x.id!==id);renderReminders();}
 function exportReminders(){const nums=allReminders.map(r=>r.phone).filter(Boolean).join('\n');if(!nums){alert('No opt-ins yet.');return;}const blob=new Blob([nums],{type:'text/plain'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='reminder_numbers.txt';a.click();}
 </script>
+<script>window.addEventListener("unhandledrejection",()=>{alert("An operation failed. Check connectivity and permissions before retrying.");});</script>
 </body>
 </html>
