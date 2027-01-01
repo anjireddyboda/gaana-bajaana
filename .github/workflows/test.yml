@@ -10,4 +10,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test tests/security-smoke.test.cjs
+      - run: node --test tests/security-smoke.test.cjs tests/apps-script-smoke.test.cjs
