@@ -8,6 +8,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="security.js"></script>
 <style>
 :root{--gold:#F5C842;--amber:#E8900A;--coral:#FF5733;--dark:#070709;--dark2:#0E0E12;--dark3:#13131A;--glass:rgba(255,255,255,0.04);--border:rgba(255,255,255,0.07);}
 *{margin:0;padding:0;box-sizing:border-box;}html{scroll-behavior:smooth;}
@@ -335,7 +338,7 @@ footer span{color:var(--gold);}
 }
 @media(max-width:480px){.steps-row .step-text{font-size:10px;max-width:64px;}}
 </style>
-</head>
+<style>@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:0.01ms!important;scroll-behavior:auto!important;transition-duration:0.01ms!important}.reveal{opacity:1!important;transform:none!important}}</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#08080c"></head>
 <body>
 
 <div id="offline-bar">⚠️ CONNECTION ISSUE — RUNNING IN OFFLINE MODE</div>
@@ -355,10 +358,10 @@ footer span{color:var(--gold);}
       <div style="text-align:center;margin-bottom:20px;"><span class="section-label">Share Your Memory</span><h3 style="font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:3px;color:#fff;">SUBMIT A PHOTO</h3></div>
       <div style="background:rgba(245,200,66,0.05);border:1px solid rgba(245,200,66,0.15);border-radius:10px;padding:14px;margin-bottom:14px;font-size:11px;color:rgba(255,255,255,0.5);line-height:2;">📌 <strong style="color:var(--gold);">How to get a working image link:</strong><br>1. Go to <strong>imgur.com</strong> and upload your photo<br>2. Right-click the image → <strong>Copy image address</strong><br>3. Paste the <strong>.jpg/.png</strong> link below</div>
       <div style="display:flex;flex-direction:column;gap:11px;">
-        <div><span style="font-size:9px;letter-spacing:2px;text-transform:uppercase;color:rgba(255,255,255,0.3);margin-bottom:5px;display:block;">Your Name *</span><input id="photo-name-input" type="text" placeholder="Your name" class="gb-input"></div>
-        <div><span style="font-size:9px;letter-spacing:2px;text-transform:uppercase;color:rgba(255,255,255,0.3);margin-bottom:5px;display:block;">Direct Image URL *</span><input id="photo-url-input" type="url" placeholder="https://i.imgur.com/abc123.jpg" class="gb-input"></div>
-        <div><span style="font-size:9px;letter-spacing:2px;text-transform:uppercase;color:rgba(255,255,255,0.3);margin-bottom:5px;display:block;">Caption (optional)</span><input id="photo-caption-input" type="text" placeholder="Jamming at the event!" class="gb-input"></div>
-        <button id="photo-submit-btn" onclick="submitPhoto()" class="btn-primary" style="padding:13px;border-radius:10px;border:none;">📸 Submit Photo →</button>
+        <div><span style="font-size:9px;letter-spacing:2px;text-transform:uppercase;color:rgba(255,255,255,0.3);margin-bottom:5px;display:block;">Your Name *</span><input id="photo-name-input" type="text" aria-label="Your name" placeholder="Your name" class="gb-input"></div>
+        <div><span style="font-size:9px;letter-spacing:2px;text-transform:uppercase;color:rgba(255,255,255,0.3);margin-bottom:5px;display:block;">Direct Image URL *</span><input id="photo-url-input" type="url" aria-label="https://i.imgur.com/abc123.jpg" placeholder="https://i.imgur.com/abc123.jpg" class="gb-input"></div>
+        <div><span style="font-size:9px;letter-spacing:2px;text-transform:uppercase;color:rgba(255,255,255,0.3);margin-bottom:5px;display:block;">Caption (optional)</span><input id="photo-caption-input" type="text" aria-label="Jamming at the event!" placeholder="Jamming at the event!" class="gb-input"></div>
+        <label style="display:block;font-size:12px"><input type="checkbox" id="photo-consent"> I have permission from identifiable people to share this photo publicly.</label><button id="photo-submit-btn" onclick="submitPhoto()" class="btn-primary" style="padding:13px;border-radius:10px;border:none;">📸 Submit Photo →</button>
       </div>
     </div>
     <div id="photo-success" style="display:none;text-align:center;padding:28px 0;"><div style="font-size:40px;margin-bottom:10px;">📸</div><div style="font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:2px;">SUBMITTED!</div><div style="font-size:13px;color:rgba(255,255,255,0.4);margin-top:8px;">Appears in gallery once approved.</div><button onclick="closePhotoModal()" class="btn-outline" style="margin-top:16px;padding:10px 24px;border:1px solid var(--border);">Close</button></div>
@@ -370,12 +373,12 @@ footer span{color:var(--gold);}
   <div class="modal-inner">
     <div class="modal-header"><div><span class="section-label">The People</span><h2 class="section-title" style="margin-bottom:0;">MEET THE<br>TEAM</h2></div><button class="modal-close" onclick="closeModal('team-modal')">×</button></div>
     <div class="team-grid" id="team-grid-dynamic">
-      <div class="team-card"><div class="team-avatar"><img src="team1.jpg" alt="" onerror="this.parentElement.textContent='SJ'"></div><div class="team-name">Sainandhan Jilla</div><div class="team-role">Team Member</div><div class="team-bio">Passionate about music and bringing people together.</div><div class="team-social"><a href="https://www.linkedin.com/in/sainandhan-jilla-21a816224/" target="_blank"><svg viewBox="0 0 24 24"><path d="M20.447 20.452H16.89v-5.569c0-1.327-.025-3.036-1.849-3.036-1.849 0-2.131 1.444-2.131 2.939v5.666H9.354V9h3.414v1.561h.049c.476-.9 1.637-1.849 3.369-1.849 3.601 0 4.267 2.37 4.267 5.455v6.285zM5.337 7.433a1.986 1.986 0 110-3.973 1.986 1.986 0 010 3.973zM6.918 20.452H3.756V9h3.162v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" fill="rgba(255,255,255,0.4)"/></svg></a></div></div>
-      <div class="team-card"><div class="team-avatar"><img src="team2.jpg" alt="" onerror="this.parentElement.textContent='AD'"></div><div class="team-name">Akhil Davula</div><div class="team-role">Team Member</div><div class="team-bio">Creative energy poured into every event.</div><div class="team-social"><a href="https://www.linkedin.com/in/akhil-davula" target="_blank"><svg viewBox="0 0 24 24"><path d="M20.447 20.452H16.89v-5.569c0-1.327-.025-3.036-1.849-3.036-1.849 0-2.131 1.444-2.131 2.939v5.666H9.354V9h3.414v1.561h.049c.476-.9 1.637-1.849 3.369-1.849 3.601 0 4.267 2.37 4.267 5.455v6.285zM5.337 7.433a1.986 1.986 0 110-3.973 1.986 1.986 0 010 3.973zM6.918 20.452H3.756V9h3.162v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" fill="rgba(255,255,255,0.4)"/></svg></a></div></div>
-      <div class="team-card"><div class="team-avatar"><img src="team3.jpg" alt="" onerror="this.parentElement.textContent='AB'"></div><div class="team-name">Anji Reddy Boda</div><div class="team-role">Team Member</div><div class="team-bio">The backbone — logistics, registrations, everything smooth.</div><div class="team-social"><a href="https://www.linkedin.com/in/anjireddyboda" target="_blank"><svg viewBox="0 0 24 24"><path d="M20.447 20.452H16.89v-5.569c0-1.327-.025-3.036-1.849-3.036-1.849 0-2.131 1.444-2.131 2.939v5.666H9.354V9h3.414v1.561h.049c.476-.9 1.637-1.849 3.369-1.849 3.601 0 4.267 2.37 4.267 5.455v6.285zM5.337 7.433a1.986 1.986 0 110-3.973 1.986 1.986 0 010 3.973zM6.918 20.452H3.756V9h3.162v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" fill="rgba(255,255,255,0.4)"/></svg></a></div></div>
-      <div class="team-card"><div class="team-avatar"><img src="team4.jpg" alt="" onerror="this.parentElement.textContent='SB'"></div><div class="team-name">Shiva Sai Balbari</div><div class="team-role">Team Member</div><div class="team-bio">Bringing rhythm and structure on stage and behind the scenes.</div><div class="team-social"><a href="https://www.linkedin.com/in/shiva-sai-balbari" target="_blank"><svg viewBox="0 0 24 24"><path d="M20.447 20.452H16.89v-5.569c0-1.327-.025-3.036-1.849-3.036-1.849 0-2.131 1.444-2.131 2.939v5.666H9.354V9h3.414v1.561h.049c.476-.9 1.637-1.849 3.369-1.849 3.601 0 4.267 2.37 4.267 5.455v6.285zM5.337 7.433a1.986 1.986 0 110-3.973 1.986 1.986 0 010 3.973zM6.918 20.452H3.756V9h3.162v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" fill="rgba(255,255,255,0.4)"/></svg></a></div></div>
-      <div class="team-card"><div class="team-avatar"><img src="team5.jpg" alt="" onerror="this.parentElement.textContent='AS'"></div><div class="team-name">Agrati Sheela</div><div class="team-role">Team Member</div><div class="team-bio">Keeps the community connected and creative spark alive.</div><div class="team-social"><a href="https://www.linkedin.com/in/agrati-sheela-01b874253" target="_blank"><svg viewBox="0 0 24 24"><path d="M20.447 20.452H16.89v-5.569c0-1.327-.025-3.036-1.849-3.036-1.849 0-2.131 1.444-2.131 2.939v5.666H9.354V9h3.414v1.561h.049c.476-.9 1.637-1.849 3.369-1.849 3.601 0 4.267 2.37 4.267 5.455v6.285zM5.337 7.433a1.986 1.986 0 110-3.973 1.986 1.986 0 010 3.973zM6.918 20.452H3.756V9h3.162v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" fill="rgba(255,255,255,0.4)"/></svg></a></div></div>
-      <div class="team-card"><div class="team-avatar"><img src="team6.jpg" alt="" onerror="this.parentElement.textContent='AB'"></div><div class="team-name">Abhiram Beemari</div><div class="team-role">Team Member</div><div class="team-bio">Fuels the energy that makes every jam session memorable.</div><div class="team-social"><a href="https://www.linkedin.com/in/abhiram-beemari" target="_blank"><svg viewBox="0 0 24 24"><path d="M20.447 20.452H16.89v-5.569c0-1.327-.025-3.036-1.849-3.036-1.849 0-2.131 1.444-2.131 2.939v5.666H9.354V9h3.414v1.561h.049c.476-.9 1.637-1.849 3.369-1.849 3.601 0 4.267 2.37 4.267 5.455v6.285zM5.337 7.433a1.986 1.986 0 110-3.973 1.986 1.986 0 010 3.973zM6.918 20.452H3.756V9h3.162v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" fill="rgba(255,255,255,0.4)"/></svg></a></div></div>
+      <div class="team-card"><div class="team-avatar"><img src="team1.jpg" alt="" onerror="this.parentElement.textContent='SJ'"></div><div class="team-name">Sainandhan Jilla</div><div class="team-role">Team Member</div><div class="team-bio">Passionate about music and bringing people together.</div><div class="team-social"><a href="https://www.linkedin.com/in/sainandhan-jilla-21a816224/" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24"><path d="M20.447 20.452H16.89v-5.569c0-1.327-.025-3.036-1.849-3.036-1.849 0-2.131 1.444-2.131 2.939v5.666H9.354V9h3.414v1.561h.049c.476-.9 1.637-1.849 3.369-1.849 3.601 0 4.267 2.37 4.267 5.455v6.285zM5.337 7.433a1.986 1.986 0 110-3.973 1.986 1.986 0 010 3.973zM6.918 20.452H3.756V9h3.162v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" fill="rgba(255,255,255,0.4)"/></svg></a></div></div>
+      <div class="team-card"><div class="team-avatar"><img src="team2.jpg" alt="" onerror="this.parentElement.textContent='AD'"></div><div class="team-name">Akhil Davula</div><div class="team-role">Team Member</div><div class="team-bio">Creative energy poured into every event.</div><div class="team-social"><a href="https://www.linkedin.com/in/akhil-davula" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24"><path d="M20.447 20.452H16.89v-5.569c0-1.327-.025-3.036-1.849-3.036-1.849 0-2.131 1.444-2.131 2.939v5.666H9.354V9h3.414v1.561h.049c.476-.9 1.637-1.849 3.369-1.849 3.601 0 4.267 2.37 4.267 5.455v6.285zM5.337 7.433a1.986 1.986 0 110-3.973 1.986 1.986 0 010 3.973zM6.918 20.452H3.756V9h3.162v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" fill="rgba(255,255,255,0.4)"/></svg></a></div></div>
+      <div class="team-card"><div class="team-avatar"><img src="team3.jpg" alt="" onerror="this.parentElement.textContent='AB'"></div><div class="team-name">Anji Reddy Boda</div><div class="team-role">Team Member</div><div class="team-bio">The backbone — logistics, registrations, everything smooth.</div><div class="team-social"><a href="https://www.linkedin.com/in/anjireddyboda" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24"><path d="M20.447 20.452H16.89v-5.569c0-1.327-.025-3.036-1.849-3.036-1.849 0-2.131 1.444-2.131 2.939v5.666H9.354V9h3.414v1.561h.049c.476-.9 1.637-1.849 3.369-1.849 3.601 0 4.267 2.37 4.267 5.455v6.285zM5.337 7.433a1.986 1.986 0 110-3.973 1.986 1.986 0 010 3.973zM6.918 20.452H3.756V9h3.162v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" fill="rgba(255,255,255,0.4)"/></svg></a></div></div>
+      <div class="team-card"><div class="team-avatar"><img src="team4.jpg" alt="" onerror="this.parentElement.textContent='SB'"></div><div class="team-name">Shiva Sai Balbari</div><div class="team-role">Team Member</div><div class="team-bio">Bringing rhythm and structure on stage and behind the scenes.</div><div class="team-social"><a href="https://www.linkedin.com/in/shiva-sai-balbari" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24"><path d="M20.447 20.452H16.89v-5.569c0-1.327-.025-3.036-1.849-3.036-1.849 0-2.131 1.444-2.131 2.939v5.666H9.354V9h3.414v1.561h.049c.476-.9 1.637-1.849 3.369-1.849 3.601 0 4.267 2.37 4.267 5.455v6.285zM5.337 7.433a1.986 1.986 0 110-3.973 1.986 1.986 0 010 3.973zM6.918 20.452H3.756V9h3.162v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" fill="rgba(255,255,255,0.4)"/></svg></a></div></div>
+      <div class="team-card"><div class="team-avatar"><img src="team5.jpg" alt="" onerror="this.parentElement.textContent='AS'"></div><div class="team-name">Agrati Sheela</div><div class="team-role">Team Member</div><div class="team-bio">Keeps the community connected and creative spark alive.</div><div class="team-social"><a href="https://www.linkedin.com/in/agrati-sheela-01b874253" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24"><path d="M20.447 20.452H16.89v-5.569c0-1.327-.025-3.036-1.849-3.036-1.849 0-2.131 1.444-2.131 2.939v5.666H9.354V9h3.414v1.561h.049c.476-.9 1.637-1.849 3.369-1.849 3.601 0 4.267 2.37 4.267 5.455v6.285zM5.337 7.433a1.986 1.986 0 110-3.973 1.986 1.986 0 010 3.973zM6.918 20.452H3.756V9h3.162v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" fill="rgba(255,255,255,0.4)"/></svg></a></div></div>
+      <div class="team-card"><div class="team-avatar"><img src="team6.jpg" alt="" onerror="this.parentElement.textContent='AB'"></div><div class="team-name">Abhiram Beemari</div><div class="team-role">Team Member</div><div class="team-bio">Fuels the energy that makes every jam session memorable.</div><div class="team-social"><a href="https://www.linkedin.com/in/abhiram-beemari" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24"><path d="M20.447 20.452H16.89v-5.569c0-1.327-.025-3.036-1.849-3.036-1.849 0-2.131 1.444-2.131 2.939v5.666H9.354V9h3.414v1.561h.049c.476-.9 1.637-1.849 3.369-1.849 3.601 0 4.267 2.37 4.267 5.455v6.285zM5.337 7.433a1.986 1.986 0 110-3.973 1.986 1.986 0 010 3.973zM6.918 20.452H3.756V9h3.162v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" fill="rgba(255,255,255,0.4)"/></svg></a></div></div>
     </div>
   </div>
 </div>
@@ -422,10 +425,10 @@ footer span{color:var(--gold);}
   </div>
 </div>
 
-<audio id="bg-music" src="music.mp3" loop preload="auto"></audio>
+<audio id="bg-music" loop preload="none"></audio>
 
 <!-- MUSIC PLAYER -->
-<div id="music-player">
+<div id="music-player" hidden style="display:none">
   <button id="music-toggle" onclick="toggleMusic()">
     <svg id="icon-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
     <svg id="icon-pause" viewBox="0 0 24 24" style="display:none"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
@@ -435,7 +438,7 @@ footer span{color:var(--gold);}
   <div id="vol-wrap"><div id="vol-icon"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z" fill="rgba(255,255,255,0.3)"/></svg></div><input type="range" id="vol-slider" min="0" max="100" value="60" oninput="setVolume(this.value)"></div>
 </div>
 
-<a id="wa-btn" href="#" target="_blank" rel="noopener">
+<a id="wa-btn" href="#" target="_blank" rel="noopener noreferrer" rel="noopener">
   <div class="wa-pulse"></div>
   <svg viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>
   <span id="wa-btn-text">Chat with Us</span>
@@ -443,8 +446,8 @@ footer span{color:var(--gold);}
 <button id="share-btn" onclick="toggleSharePopup()"><svg viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z" fill="rgba(255,255,255,0.6)"/></svg></button>
 <div id="share-popup">
   <div style="font-size:9px;letter-spacing:3px;text-transform:uppercase;color:rgba(255,255,255,0.2);padding:0 3px;">Share this event</div>
-  <a class="share-option" id="share-wa-link" href="#" target="_blank"><svg viewBox="0 0 24 24" style="fill:#25D366"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>Share on WhatsApp</a>
-  <a class="share-option" id="share-ig-link" href="#" target="_blank"><svg viewBox="0 0 24 24" style="fill:#e1306c"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>Visit Instagram</a>
+  <a class="share-option" id="share-wa-link" href="#" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" style="fill:#25D366"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>Share on WhatsApp</a>
+  <a class="share-option" id="share-ig-link" href="#" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" style="fill:#e1306c"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>Visit Instagram</a>
   <a class="share-option" href="#" onclick="copyLink(event)"><svg viewBox="0 0 24 24" style="fill:rgba(255,255,255,0.5)"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg><span id="copy-label">Copy Link</span></a>
 </div>
 
@@ -547,12 +550,12 @@ footer span{color:var(--gold);}
 </section>
 
 <!-- EVENT DETAILS -->
-<section style="background:var(--dark2);border-top:1px solid var(--border);">
+<section id="event-details" style="background:var(--dark2);border-top:1px solid var(--border);">
   <div class="container">
     <div class="reveal"><span class="section-label">The Event</span><h2 class="section-title">EVENT<br>DETAILS</h2></div>
     <div class="reveal event-poster-wrap" style="display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:start;margin-top:36px;">
       <div class="poster-container">
-        <img id="poster-img" src="poster2.jpg" alt="Gaana Bajaana Poster" onerror="this.style.display='none'">
+        <img id="poster-img" src="poster8.jpg" alt="Gaana Bajaana Poster" onerror="this.style.display='none'">
         <div class="poster-overlay">
           <div id="poster-live" style="display:none;"><div style="display:inline-flex;align-items:center;gap:8px;background:rgba(255,87,51,0.2);border:1px solid rgba(255,87,51,0.4);border-radius:40px;padding:8px 20px;"><div style="width:8px;height:8px;background:var(--coral);border-radius:50%;animation:livePulse 1s infinite;"></div><div style="font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:4px;color:var(--coral);">LIVE NOW 🎵</div></div></div>
           <div id="poster-post" style="display:none;"><div style="font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:4px;color:var(--gold);" id="poster-post-text">EDITION 2 ✓</div><div style="font-size:11px;letter-spacing:2px;color:rgba(255,255,255,0.4);margin-top:4px;">THANK YOU HYDERABAD</div></div>
@@ -586,7 +589,7 @@ footer span{color:var(--gold);}
     <div style="text-align:center;margin-top:28px;"><button onclick="openPhotoModal()" style="background:rgba(245,200,66,0.08);border:2px dashed rgba(245,200,66,0.3);border-radius:12px;padding:16px 36px;cursor:none;color:var(--gold);font-family:'Bebas Neue',sans-serif;font-size:16px;letter-spacing:3px;display:inline-flex;align-items:center;gap:10px;transition:all 0.3s;" onmouseover="this.style.background='rgba(245,200,66,0.14)'" onmouseout="this.style.background='rgba(245,200,66,0.08)'"><span style="font-size:24px;">+</span> SHARE YOUR MEMORY</button></div>
   </div>
 </section>
-<div id="lightbox" onclick="closeLightbox()"><button id="lightbox-close" onclick="closeLightbox()">×</button><img id="lightbox-img" src="" alt=""></div>
+<div id="lightbox" onclick="closeLightbox()"><button id="lightbox-close" onclick="closeLightbox()">×</button><img id="lightbox-img" alt=""></div>
 
 <!-- TIMELINE -->
 <section id="timeline" style="background:var(--dark2);border-top:1px solid var(--border);">
@@ -607,11 +610,11 @@ footer span{color:var(--gold);}
     <div style="max-width:600px;margin:32px auto 0;" class="reveal">
       <div style="background:var(--dark2);border:1px solid var(--border);border-radius:16px;padding:22px;">
         <div class="song-input-row">
-          <input id="vote-song" type="text" placeholder="Song name *" class="gb-input" style="flex:2;" onkeydown="if(event.key==='Enter')submitSongVote()">
-          <input id="vote-artist" type="text" placeholder="Artist" class="gb-input" style="flex:1;" onkeydown="if(event.key==='Enter')submitSongVote()">
+          <input id="vote-song" type="text" aria-label="Song name *" placeholder="Song name *" class="gb-input" style="flex:2;" onkeydown="if(event.key==='Enter')submitSongVote()">
+          <input id="vote-artist" type="text" aria-label="Artist" placeholder="Artist" class="gb-input" style="flex:1;" onkeydown="if(event.key==='Enter')submitSongVote()">
           <button id="vote-btn-main" onclick="submitSongVote()" class="btn-primary" style="padding:12px 22px;border-radius:10px;white-space:nowrap;border:none;">Vote →</button>
         </div>
-        <div style="display:flex;justify-content:space-between;align-items:center;"><p style="font-size:11px;color:rgba(255,255,255,0.2);">Vote for as many different songs as you like!</p><button onclick="clearVoteHistory()" style="font-size:10px;color:rgba(255,255,255,0.2);background:none;border:none;cursor:pointer;text-decoration:underline;">Reset votes</button></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;"><p style="font-size:11px;color:rgba(255,255,255,0.2);">Sign in with Google to vote once per song.</p></div>
       </div>
     </div>
     <div style="max-width:700px;margin:20px auto 0;">
@@ -626,12 +629,11 @@ footer span{color:var(--gold);}
   <div class="container">
     <div class="reveal" style="text-align:center;"><span class="section-label">From Last Time</span><h2 class="section-title">CATCH THE<br>VIBES 🎥</h2></div>
     <div class="reels-grid reveal" id="reels-grid-dynamic">
-      <div class="reel-frame"><iframe src="https://www.instagram.com/reel/DVtiyu7D1uP/embed" width="320" height="550" frameborder="0" allowtransparency="true" allow="encrypted-media"></iframe></div>
+      <div class="reel-frame"><iframe title="External media" loading="lazy" src="https://www.instagram.com/reel/DVtiyu7D1uP/embed" width="320" height="550" frameborder="0" allowtransparency="true" allow="encrypted-media"></iframe></div>
     </div>
   </div>
 </section>
-<script async src="https://www.instagram.com/embed.js"></script>
-<script>window.addEventListener('load',function(){if(window.instgrm)window.instgrm.Embeds.process();});</script>
+
 
 <!-- TESTIMONIALS -->
 <section style="border-top:1px solid var(--border);padding-bottom:40px;background:var(--dark2);">
@@ -649,9 +651,9 @@ footer span{color:var(--gold);}
       <div id="testi-form" style="background:var(--dark3);border:1px solid var(--border);border-radius:14px;padding:20px;">
         <div style="margin-bottom:14px;"><div style="font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:2px;">ATTENDED A PAST EDITION?</div><div style="font-size:11px;color:rgba(255,255,255,0.3);margin-top:3px;">Leave a review — approved ones appear on site</div></div>
         <div style="display:flex;flex-direction:column;gap:10px;">
-          <div style="display:flex;gap:10px;"><input id="testi-name" type="text" placeholder="Name *" class="gb-input" style="flex:1;"><input id="testi-handle" type="text" placeholder="Role (e.g. Guitarist)" class="gb-input" style="flex:1;"></div>
+          <div style="display:flex;gap:10px;"><input id="testi-name" type="text" aria-label="Name *" placeholder="Name *" class="gb-input" style="flex:1;"><input id="testi-handle" type="text" aria-label="Role (e.g. Guitarist)" placeholder="Role (e.g. Guitarist)" class="gb-input" style="flex:1;"></div>
           <div style="display:flex;align-items:center;gap:8px;"><span style="font-size:9px;letter-spacing:2px;text-transform:uppercase;color:rgba(255,255,255,0.3);">Rating:</span><span class="rate-star" onclick="setRating(1)" style="font-size:22px;cursor:none;color:var(--gold);">★</span><span class="rate-star" onclick="setRating(2)" style="font-size:22px;cursor:none;color:var(--gold);">★</span><span class="rate-star" onclick="setRating(3)" style="font-size:22px;cursor:none;color:var(--gold);">★</span><span class="rate-star" onclick="setRating(4)" style="font-size:22px;cursor:none;color:var(--gold);">★</span><span class="rate-star" onclick="setRating(5)" style="font-size:22px;cursor:none;color:var(--gold);">★</span></div>
-          <textarea id="testi-text" placeholder="Your experience *" rows="2" class="gb-input" style="resize:none;"></textarea>
+          <textarea id="testi-text" aria-label="Your experience *" placeholder="Your experience *" rows="2" class="gb-input" style="resize:none;"></textarea>
           <button id="testi-submit" onclick="submitTestimonial()" class="btn-primary" style="padding:11px;border-radius:8px;font-size:12px;border:none;">Submit Review →</button>
         </div>
       </div>
@@ -665,7 +667,7 @@ footer span{color:var(--gold);}
   <div class="container">
     <div class="reveal" style="text-align:center;"><span class="section-label">Find Us</span><h2 class="section-title">VENUE &amp;<br>LOCATION</h2></div>
     <div class="map-wrap reveal">
-      <iframe id="map-iframe" src="https://maps.google.com/maps?q=McDonald's+Narepally+Hyderabad&output=embed&z=16" allowfullscreen="" loading="lazy"></iframe>
+      <iframe title="Event venue map" id="map-iframe" src="https://maps.google.com/maps?q=McDonald's+Narepally+Hyderabad&output=embed&z=16" allowfullscreen="" loading="lazy"></iframe>
       <div class="map-info">
         <div class="map-info-item"><div class="map-info-key">Venue</div><div class="map-info-val" id="map-venue">—</div></div>
         <div class="map-info-item"><div class="map-info-key">Date</div><div class="map-info-val" id="map-date">—</div></div>
@@ -681,7 +683,7 @@ footer span{color:var(--gold);}
 <section style="background:var(--dark2);border-top:1px solid var(--border);" id="sponsors">
   <div class="container">
     <div class="reveal" style="text-align:center;"><span class="section-label">Powered By</span><h2 class="section-title">SPONSORS &amp;<br>PARTNERS</h2></div>
-    <div class="sponsors-scroll-wrap reveal"><div class="sponsors-scroll-track" id="sponsors-scroll-track"><a class="sponsor-card" href="#"><div class="sponsor-name-fallback">YOUR BRAND</div></a><a class="sponsor-card" href="#"><div class="sponsor-name-fallback">PARTNER</div></a><a class="sponsor-card" href="#"><div class="sponsor-name-fallback">YOUR BRAND</div></a><a class="sponsor-card" href="#"><div class="sponsor-name-fallback">PARTNER</div></a></div></div>
+    <div class="sponsors-scroll-wrap reveal"><div class="sponsors-scroll-track" id="sponsors-scroll-track"></div></div>
     <div style="text-align:center;margin-top:28px;padding-top:24px;border-top:1px solid var(--border);"><p style="color:rgba(255,255,255,0.35);font-size:13px;margin-bottom:16px;">Interested in sponsoring Gaana Bajaana?</p><a class="btn-outline" id="sponsor-wa-link" href="#">Get in Touch →</a></div>
   </div>
 </section>
@@ -707,7 +709,7 @@ footer span{color:var(--gold);}
         <div style="font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:3px;color:#fff;margin-bottom:4px;">📲 Get a Reminder</div>
         <div style="font-size:12px;color:rgba(255,255,255,0.4);margin-bottom:14px;line-height:1.6;">Already registered? Leave your number — we'll send a WhatsApp reminder before the event.</div>
         <div id="reminder-form-inner" style="display:flex;flex-direction:column;gap:10px;">
-          <div style="display:flex;gap:10px;flex-wrap:wrap;"><input id="reminder-name" type="text" placeholder="Your Name *" class="gb-input" style="flex:1;min-width:130px;"><input id="reminder-phone" type="tel" placeholder="WhatsApp Number *" class="gb-input" style="flex:1;min-width:130px;"></div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;"><input id="reminder-name" type="text" aria-label="Your Name *" placeholder="Your Name *" class="gb-input" style="flex:1;min-width:130px;"><input id="reminder-phone" type="tel" aria-label="WhatsApp Number *" placeholder="WhatsApp Number *" class="gb-input" style="flex:1;min-width:130px;"></div>
           <button onclick="submitReminder()" class="btn-primary" style="padding:12px;border-radius:10px;font-size:12px;background:linear-gradient(135deg,#25D366,#128C7E);border:none;">💬 Remind Me →</button>
         </div>
         <div id="reminder-success" style="display:none;text-align:center;padding:10px;font-size:13px;color:#25D366;margin-top:8px;">✅ You'll receive a reminder before the event!</div>
@@ -723,17 +725,17 @@ footer span{color:var(--gold);}
     <div class="reveal contact-cols" style="display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:40px;">
       <div style="display:flex;flex-direction:column;gap:12px;">
         <a class="contact-item" id="phone-link" href="#"><div class="contact-icon"><svg viewBox="0 0 24 24" fill="var(--gold)"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg></div><div><div class="contact-detail-key">Phone</div><div class="contact-detail-val phone-display">—</div><div class="contact-detail-sub">Tap to call</div></div></a>
-        <a class="contact-item" id="wa-contact-link" href="#" target="_blank"><div class="contact-icon"><svg viewBox="0 0 24 24" fill="#25D366"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg></div><div><div class="contact-detail-key">WhatsApp</div><div class="contact-detail-val phone-display">—</div><div class="contact-detail-sub">Tap to message</div></div></a>
+        <a class="contact-item" id="wa-contact-link" href="#" target="_blank" rel="noopener noreferrer"><div class="contact-icon"><svg viewBox="0 0 24 24" fill="#25D366"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg></div><div><div class="contact-detail-key">WhatsApp</div><div class="contact-detail-val phone-display">—</div><div class="contact-detail-sub">Tap to message</div></div></a>
         <a class="contact-item" id="email-link" href="#"><div class="contact-icon"><svg viewBox="0 0 24 24" fill="var(--gold)"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg></div><div><div class="contact-detail-key">Email</div><div class="contact-detail-val email-display">—</div><div class="contact-detail-sub">Reply within 24hrs</div></div></a>
-        <a class="contact-item" id="wa-community-link" href="#" target="_blank"><div class="contact-icon"><svg viewBox="0 0 24 24" fill="#25D366"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg></div><div><div class="contact-detail-key">Community</div><div class="contact-detail-val">Join WhatsApp Group</div><div class="contact-detail-sub">Updates &amp; collabs</div></div></a>
-        <a class="contact-item" id="ig-contact-link" href="#" target="_blank"><div class="contact-icon"><svg viewBox="0 0 24 24" fill="#e1306c"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg></div><div><div class="contact-detail-key">Instagram</div><div class="contact-detail-val">@gaanabajaana._</div><div class="contact-detail-sub">Follow for updates</div></div></a>
+        <a class="contact-item" id="wa-community-link" href="#" target="_blank" rel="noopener noreferrer"><div class="contact-icon"><svg viewBox="0 0 24 24" fill="#25D366"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg></div><div><div class="contact-detail-key">Community</div><div class="contact-detail-val">Join WhatsApp Group</div><div class="contact-detail-sub">Updates &amp; collabs</div></div></a>
+        <a class="contact-item" id="ig-contact-link" href="#" target="_blank" rel="noopener noreferrer"><div class="contact-icon"><svg viewBox="0 0 24 24" fill="#e1306c"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg></div><div><div class="contact-detail-key">Instagram</div><div class="contact-detail-val">@gaanabajaana._</div><div class="contact-detail-sub">Follow for updates</div></div></a>
       </div>
       <div style="background:var(--dark2);border:1px solid var(--border);border-radius:16px;padding:28px;display:flex;flex-direction:column;justify-content:center;">
         <div style="font-family:'Bebas Neue',sans-serif;font-size:24px;letter-spacing:3px;color:#fff;margin-bottom:6px;">SEND A MESSAGE</div>
         <div style="font-size:12px;color:rgba(255,255,255,0.3);margin-bottom:20px;line-height:1.6;">Question, collab, or sponsorship? Drop us a message.</div>
         <div id="contact-form-wrap" style="display:flex;flex-direction:column;gap:10px;">
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;"><input id="cf-name" type="text" placeholder="Your Name *" class="gb-input"><input id="cf-email" type="email" placeholder="Email *" class="gb-input"></div>
-          <textarea id="cf-message" placeholder="Your Message *" rows="5" class="gb-input" style="resize:none;"></textarea>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;"><input id="cf-name" type="text" aria-label="Your Name *" placeholder="Your Name *" class="gb-input"><input id="cf-email" type="email" aria-label="Email *" placeholder="Email *" class="gb-input"></div>
+          <textarea id="cf-message" aria-label="Your Message *" placeholder="Your Message *" rows="5" class="gb-input" style="resize:none;"></textarea>
           <button id="cf-submit" onclick="submitContactForm()" class="btn-primary" style="padding:13px;border-radius:10px;font-size:13px;border:none;">Send Message →</button>
         </div>
         <div id="contact-success" style="display:none;text-align:center;padding:32px 0;"><div style="font-size:32px;margin-bottom:10px;">✅</div><div style="font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:2px;">MESSAGE SENT!</div><div style="font-size:12px;color:rgba(255,255,255,0.4);margin-top:6px;">We'll reply within 24 hours.</div></div>
@@ -748,13 +750,14 @@ footer span{color:var(--gold);}
     <div class="footer-links"><a href="#about">About</a><a href="#gallery">Gallery</a><a href="#vote">Song Vote</a><a href="#timeline">Schedule</a><a href="#register">Register</a><a href="#" onclick="openModal('team-modal');return false;">Team</a><a href="#" onclick="openModal('editions-modal');return false;">Past Editions</a><a href="#" onclick="openModal('faq-modal');return false;">FAQ</a><a href="#contact">Contact</a></div>
   </div>
   <div class="footer-bottom"><p>Made with ♥ for the music community &nbsp;·&nbsp; <span>Gaana Bajaana</span> © 2026 &nbsp;·&nbsp; Hyderabad</p></div>
-</footer>
+<div style="text-align:center;padding:10px"><a href="privacy.html">Privacy &amp; photo sharing</a></div></footer>
 
 <script>
 /* ═══════════════════════════════════════════════════════════════
    ★★★  EDITION CONFIG — CHANGE THESE FOR EVERY NEW EDITION  ★★★
    ═══════════════════════════════════════════════════════════════ */
 const CFG = {
+  registrationStatus: "closed",
   edition     : 8,                         // ← Edition number (1, 2, 3...)
   name        : 'Gaana Bajaana Collab', // ← Full event name
   date        : 'September 26, 2026',          // ← Display date
@@ -781,40 +784,34 @@ const CFG = {
 /* ─────────────────────────────────────────────────────────────── */
 
 // Derived values
-const EDITION_START = new Date(CFG.dateISO + 'T' + String(CFG.startHour).padStart(2,'0') + ':00:00').getTime();
-const EDITION_END   = new Date(CFG.dateISO + 'T' + String(CFG.endHour).padStart(2,'0') + ':' + String(CFG.endMin).padStart(2,'0') + ':00').getTime();
+const EDITION_START = new Date(CFG.dateISO + 'T' + String(CFG.startHour).padStart(2,'0') + ':00:00+05:30').getTime();
+const EDITION_END   = new Date(CFG.dateISO + 'T' + String(CFG.endHour).padStart(2,'0') + ':' + String(CFG.endMin).padStart(2,'0') + ':00+05:30').getTime();
 
+const originalRegisterTitle=document.getElementById('register-title-wrap').innerHTML, originalRegisterButton=document.getElementById('register-btn-wrap').innerHTML;
 let EVENT_START = EDITION_START;
 let EVENT_END   = EDITION_END;
 
 /* ── FIREBASE ─────────────────────────────────────────────────── */
 let db = null, firebaseReady = false;
 try {
-  firebase.initializeApp({
-    apiKey: 'AIzaSyDL7R7tT8RtXe8N4MI_iZXvDxMfbn95rXQ',
-    authDomain: 'gaana-bajaana-9210f.firebaseapp.com',
-    projectId: 'gaana-bajaana-9210f',
-    storageBucket: 'gaana-bajaana-9210f.firebasestorage.app',
-    messagingSenderId: '211802419467',
-    appId: '1:211802419467:web:6da1d0673a80278759720e'
-  });
+  firebase.initializeApp(window.GB_FIREBASE_CONFIG);
   db = firebase.firestore();
-  db.enablePersistence({ synchronizeTabs: true }).catch(() => {});
+  
   firebaseReady = true;
 } catch(e) { showOfflineBar(); }
 
-const GITHUB_BASE = 'https://anjireddyboda.github.io/gaana-bajaana/';
+const GITHUB_BASE = location.origin + "/";
 
 function showOfflineBar() { const b = document.getElementById('offline-bar'); if(b) b.style.display='block'; }
 
-/* ── VOTE VERSION ─────────────────────────────────────────────── */
-const VOTE_VER = 'gb' + CFG.edition + '_v1';
-if (localStorage.getItem('gb_vote_ver') !== VOTE_VER) {
-  localStorage.removeItem('gb_voted_songs');
-  localStorage.setItem('gb_vote_ver', VOTE_VER);
+let voteUnsubscribe=null, voteEdition=null;
+async function verifiedVoter(){
+  const auth=firebase.auth();
+  let user=auth.currentUser;
+  if(!user||!user.emailVerified) {const result=await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider());user=result.user;}
+  if(!user?.emailVerified)throw Error('A verified Google account is required.');
+  return user;
 }
-let votedSongs = JSON.parse(localStorage.getItem('gb_voted_songs') || '[]');
-function clearVoteHistory() { localStorage.removeItem('gb_voted_songs'); votedSongs = []; location.reload(); }
 
 /* ── EVENT MODE ───────────────────────────────────────────────── */
 function getEventMode() {
@@ -825,8 +822,16 @@ function getEventMode() {
 }
 
 function applyConfig(d) {
+  if(Number.isInteger(d.editionNumber)&&d.editionNumber>0){CFG.edition=d.editionNumber;CFG.nextEdition='Edition '+(CFG.edition+1);}
+  if(d.eventName) CFG.name=String(d.eventName);
+  if(d.date) CFG.date=String(d.date);
+  if(d.venue) CFG.venue=String(d.venue);
+  if(d.time) CFG.timeLabel=String(d.time);
+  if(d.startIST && d.endIST){const start=Date.parse(d.startIST+'+05:30'),end=Date.parse(d.endIST+'+05:30');if(Number.isFinite(start)&&end>start){EVENT_START=start;EVENT_END=end;}}
+  CFG.registrationStatus=d.registrationStatus||'closed';CFG.waitlistLink=safeURL(d.waitlistLink);if(CFG.registrationStatus==='open'&&Number(d.totalSeats)>0&&Number(d.registeredCount)>=Number(d.totalSeats))CFG.registrationStatus='waitlist';
+
   // Update times if admin changed them
-  if (d.date && d.time) {
+  if (!d.startIST && d.date && d.time) {
     try {
       const dm = d.date, tm = d.time;
       const sm = tm.match(/(\d{1,2}):(\d{2})\s*(AM|PM)/i);
@@ -855,21 +860,22 @@ function applyConfig(d) {
     setText('map-entry', '₹' + d.earlyBirdPrice + ' / ₹' + d.regularPrice);
     setText('reg-price-text', 'Early Bird: ₹' + d.earlyBirdPrice + ' · Regular: ₹' + d.regularPrice);
   }
-  if (d.mapsEmbedUrl) { const mf = document.getElementById('map-iframe'); if(mf) mf.src = d.mapsEmbedUrl; }
-  if (d.mapsLink) { const ml = document.getElementById('map-link'); if(ml) ml.href = d.mapsLink; }
+  if(d.earlyBirdPrice!=null) CFG.earlyBird=Number(d.earlyBirdPrice); if(d.regularPrice!=null) CFG.regular=Number(d.regularPrice); if(d.whatsappNumber) CFG.waNumber=String(d.whatsappNumber); if(d.email) CFG.email=String(d.email); if(d.instagram) CFG.instagram=String(d.instagram).replace('@','');
+  if (d.mapsEmbedUrl) { const mf = document.getElementById("map-iframe"); const src=safeURL(d.mapsEmbedUrl,{hosts:["www.google.com","maps.google.com"]}); if(mf && src) {mf.src=src;CFG.mapsEmbed=src;} }
+  if (d.mapsLink) { const ml = document.getElementById('map-link'); if(ml) {CFG.mapsLink=safeURL(d.mapsLink)||CFG.mapsLink;ml.href=CFG.mapsLink;} }
   if (d.heroEyebrow && getEventMode() === 'PRE') setText('hero-eyebrow', d.heroEyebrow);
 
-  const regLink = d.registrationLink || CFG.formLink;
+  const regLink = safeURL(d.registrationLink); if(regLink)CFG.formLink=regLink; else if(CFG.registrationStatus==='open')CFG.registrationStatus='closed';
   [document.getElementById('main-reg-btn')].forEach(a => { if(a && getEventMode() === 'PRE') a.href = regLink; });
 
-  const waNum = (d.whatsappNumber || CFG.waNumber).replace(/\s/g, '');
+  const waNum = (d.whatsappNumber || CFG.waNumber).replace(/\D/g, '');
   const waMsg = encodeURIComponent('Hi! I have a query about Gaana Bajaana 🎵');
   const waUrl = 'https://wa.me/' + waNum + '?text=' + waMsg;
   [document.getElementById('wa-btn'), document.getElementById('wa-contact-link')].forEach(a => { if(a) a.href = waUrl; });
   document.getElementById('phone-link').href = 'tel:' + waNum;
   document.querySelectorAll('.phone-display').forEach(e => e.textContent = d.whatsappNumber || CFG.waNumber);
 
-  const comm = d.whatsappCommunity || CFG.waGroup;
+  const comm = safeURL(d.whatsappCommunity,{hosts:['whatsapp.com','www.whatsapp.com','chat.whatsapp.com']})||CFG.waGroup; CFG.waGroup=comm;
   [document.getElementById('hero-cta-community'), document.getElementById('mob-wa-comm'), document.getElementById('wa-community-link'), document.getElementById('sidebar-wa')].forEach(a => { if(a) a.href = comm; });
   document.getElementById('wa-btn').href = waUrl;
 
@@ -889,7 +895,7 @@ function applyConfig(d) {
   setText('live-reg-display', count);
   if (d.checkInCount !== undefined) setText('live-checkin-count', d.checkInCount);
 
-  if (d.sponsorWaLink) { const sw = document.getElementById('sponsor-wa-link'); if(sw) sw.href = d.sponsorWaLink; }
+  if (d.sponsorWaLink) { const sw = document.getElementById('sponsor-wa-link'); if(sw) sw.href = safeURL(d.sponsorWaLink)||'#'; }
   else { const sw = document.getElementById('sponsor-wa-link'); if(sw) sw.href = 'https://wa.me/' + waNum + '?text=' + encodeURIComponent("Hi! I'm interested in sponsoring Gaana Bajaana"); }
 
   if (d.stats) {
@@ -899,12 +905,17 @@ function applyConfig(d) {
     });
   }
 
-  applyEventMode();
+  applyEventMode();listenToSongLeaderboard();
 }
 
 function applyEventMode() {
   const mode = getEventMode();
   const g = id => document.getElementById(id);
+  for(const id of ['countdown-section','live-section','post-event-banner','poster-live','poster-post'])if(g(id))g(id).style.display='none';
+  for(const id of ['timeline','venue','event-details'])if(g(id))g(id).style.display=mode==='POST'?'none':'';
+  if(g('hero-cta-community'))g('hero-cta-community').style.display=mode==='POST'?'none':'';
+  document.querySelectorAll('#register .live-counter-box,#register .steps-row').forEach(el=>el.style.display=mode==='POST'?'none':'');
+  if(mode==='POST')setText('hero-time-label','Next event to be announced');
 
   if (mode === 'LIVE') {
     g('countdown-section').style.display = 'none';
@@ -923,19 +934,35 @@ function applyEventMode() {
     setText('post-banner-text', '🎵 EDITION ' + CFG.edition + ' WAS INCREDIBLE — SEE YOU AT ' + CFG.nextEdition.toUpperCase() + '! · JOIN COMMUNITY 🎵');
     setText('hero-eyebrow', '🎵 Thank You Hyderabad');
     setText('hero-date', 'Edition ' + CFG.edition + ' · Was Incredible');
-    const c = g('hero-cta-primary'); if(c){ c.textContent = '💬 Join Community'; c.href = CFG.waGroup; c.target = '_blank'; }
+    const c = g('hero-cta-primary'); if(c){ c.textContent = '💬 Join Community'; c.href = CFG.waGroup; c.target = '_blank'; c.style.opacity='';c.style.pointerEvents=''; }
     const ec = g('event-cta'); if(ec){ ec.textContent = '📸 View Gallery'; ec.href = '#gallery'; ec.removeAttribute('target'); }
     g('reminder-section').style.display = 'none';
     const rtw = g('register-title-wrap');
-    if(rtw) rtw.innerHTML = '<span class="section-label">' + CFG.nextEdition + '</span><h2 class="section-title">EDITION ' + CFG.edition + '<br>✓ THANK YOU!</h2><p style="color:rgba(255,255,255,0.4);font-size:14px;margin-top:10px;">Edition ' + CFG.edition + ' was incredible. See you at ' + CFG.nextEdition + '!</p>';
+    if(rtw) rtw.innerHTML = '<span class="section-label">' + escapeHTML(CFG.nextEdition) + '</span><h2 class="section-title">EDITION ' + CFG.edition + '<br>✓ THANK YOU!</h2><p style="color:rgba(255,255,255,0.4);font-size:14px;margin-top:10px;">Edition ' + CFG.edition + ' was incredible. See you at ' + escapeHTML(CFG.nextEdition) + '!</p>';
     const rb = g('register-btn-wrap');
-    if(rb) rb.innerHTML = '<a class="btn-outline" href="' + CFG.waGroup + '" target="_blank">Join Community for ' + CFG.nextEdition + ' →</a>';
+    if(rb) rb.innerHTML = '<a class="btn-outline" href="' + urlAttr(CFG.waGroup) + '" target="_blank" rel="noopener noreferrer">Join Community for ' + escapeHTML(CFG.nextEdition) + ' →</a>';
 
   } else {
-    // PRE — set defaults from CFG
+    // PRE — restore registration controls after the post-event fallback.
+    g('register-title-wrap').innerHTML=originalRegisterTitle;
+    g('register-btn-wrap').innerHTML=originalRegisterButton;
+    g('countdown-section').style.display='';
+    const hero=g('hero-cta-primary');hero.href='#register';hero.removeAttribute('target');hero.style.opacity='';hero.style.pointerEvents='';hero.textContent='Event details';
+    g('reminder-section').style.display='none';
+    const active=CFG.registrationStatus==='open';
+    const button=g('main-reg-btn');button.textContent=active?'🎟 Register Now':CFG.registrationStatus==='waitlist'?'Join Waitlist':'Registration closed';
+    if(!active){button.href=CFG.registrationStatus==='waitlist'&&CFG.waitlistLink?CFG.waitlistLink:CFG.waGroup;button.target='_blank';}
+    if(CFG.registrationStatus==='closed')button.textContent='Join community for updates';
+    const calendar=document.createElement('a');calendar.className='btn-outline';calendar.textContent='Add to Google Calendar';calendar.target='_blank';calendar.rel='noopener noreferrer';
+    const format=t=>new Date(t).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');
+    const params=new URLSearchParams({action:'TEMPLATE',text:CFG.name,dates:format(EVENT_START)+'/'+format(EVENT_END),location:CFG.venue,ctz:'Asia/Kolkata'});
+    calendar.href='https://calendar.google.com/calendar/render?'+params;g('register-btn-wrap').appendChild(calendar);
+
+    if(CFG.registrationStatus==='waitlist'&&!CFG.waitlistLink)button.textContent='Contact us about the waitlist';
+
     setText('hero-date', CFG.date);
     setText('hero-time-label', CFG.timeLabel);
-    const c = g('main-reg-btn'); if(c) c.href = CFG.formLink;
+    const c = g('main-reg-btn'); if(c&&CFG.registrationStatus==='open') c.href = CFG.formLink;
     const lv = g('live-venue-display'); if(lv) lv.textContent = CFG.venue + ' · ' + CFG.timeLabel;
     setText('detail-date', CFG.date);
     setText('detail-time', CFG.timeLabel);
@@ -964,7 +991,7 @@ function applyEventMode() {
   document.getElementById('sidebar-ig').href = 'https://www.instagram.com/' + CFG.instagram;
   document.getElementById('mob-ig-link').href = 'https://www.instagram.com/' + CFG.instagram;
   document.getElementById('share-ig-link').href = 'https://www.instagram.com/' + CFG.instagram;
-  const waN = CFG.waNumber.replace(/\s/g,'');
+  const waN = CFG.waNumber.replace(/\D/g,'');
   const waM = encodeURIComponent('Hi! I have a query about Gaana Bajaana 🎵');
   document.getElementById('wa-btn').href = 'https://wa.me/' + waN + '?text=' + waM;
   document.getElementById('wa-contact-link').href = 'https://wa.me/' + waN + '?text=' + waM;
@@ -1036,7 +1063,6 @@ const pI=document.getElementById('icon-play'),paI=document.getElementById('icon-
 let playing=false;audio.volume=0.6;
 function toggleMusic(){if(playing){audio.pause();playing=false;pI.style.display='block';paI.style.display='none';mS.textContent='Paused';mB.classList.remove('playing');}else{audio.play().then(()=>{playing=true;pI.style.display='none';paI.style.display='block';mS.textContent='Now Playing';mB.classList.add('playing');}).catch(()=>mS.textContent='Click to play');}}
 function setVolume(v){audio.volume=v/100;}
-let ap=false;document.addEventListener('click',function(){if(!ap){ap=true;audio.play().then(()=>{playing=true;pI.style.display='none';paI.style.display='block';mS.textContent='Now Playing';mB.classList.add('playing');}).catch(()=>{});}},{once:true});
 
 /* ── FAQ ──────────────────────────────────────────────────────── */
 function toggleFaq(el){const item=el.parentElement;document.querySelectorAll('.faq-item').forEach(i=>{if(i!==item)i.classList.remove('open');});item.classList.toggle('open');}
@@ -1114,7 +1140,7 @@ function buildEditionCard(d, isCurrent) {
   if (posterSrc && !posterSrc.startsWith('http') && !posterSrc.startsWith('//')) posterSrc = GITHUB_BASE + posterSrc;
 
   const thumbHtml = posterSrc
-    ? `<img class="edition-thumb" src="${posterSrc}" alt="${d.title||''}" onerror="this.outerHTML='<div class=edition-thumb-placeholder>🎵</div>'">`
+    ? `<img loading="lazy" class="edition-thumb" src="${urlAttr(posterSrc,{relative:true})}" alt="${escapeHTML(d.title||'')}" onerror="this.outerHTML='<div class=edition-thumb-placeholder>🎵</div>'">`
     : '<div class="edition-thumb-placeholder">🎵</div>';
 
   let badgeText, badgeClass;
@@ -1124,23 +1150,23 @@ function buildEditionCard(d, isCurrent) {
 
   const stats = (d.attendedCount || d.registeredCount)
     ? `<div class="edition-stats">
-        <div><div class="edition-stat-num">${d.attendedCount || d.registeredCount || 0}+</div><div class="edition-stat-label">Attendees</div></div>
-        ${d.songs ? `<div><div class="edition-stat-num">${d.songs}+</div><div class="edition-stat-label">Songs</div></div>` : ''}
-        ${d.collabs ? `<div><div class="edition-stat-num">${d.collabs}+</div><div class="edition-stat-label">Collabs</div></div>` : ''}
+        <div><div class="edition-stat-num">${escapeHTML(d.attendedCount || d.registeredCount || 0)}+</div><div class="edition-stat-label">Attendees</div></div>
+        ${d.songs ? `<div><div class="edition-stat-num">${escapeHTML(d.songs)}+</div><div class="edition-stat-label">Songs</div></div>` : ''}
+        ${d.collabs ? `<div><div class="edition-stat-num">${escapeHTML(d.collabs)}+</div><div class="edition-stat-label">Collabs</div></div>` : ''}
       </div>` : '';
 
   const ctaHtml = isCurrent && (mode === 'PRE' || mode === 'LIVE')
-    ? `<div style="margin-top:14px;"><a class="btn-primary" href="${CFG.formLink}" target="_blank" style="padding:10px 24px;font-size:12px;">${mode === 'LIVE' ? '🔴 Happening Now' : 'Register Now →'}</a></div>`
+    ? `<div style="margin-top:14px;"><a class="btn-primary" href="${urlAttr(CFG.formLink)}" target="_blank" rel="noopener noreferrer" style="padding:10px 24px;font-size:12px;">${mode === 'LIVE' ? '🔴 Happening Now' : 'Register Now →'}</a></div>`
     : '';
 
   return `<div class="edition-card ${isCurrent ? 'current' : ''}">
     ${thumbHtml}
     <div class="edition-body">
-      <div class="edition-badge ${badgeClass}">${badgeText}</div>
-      <div class="edition-title">${d.title || 'Gaana Bajaana'}</div>
+      <div class="edition-badge ${badgeClass}">${escapeHTML(badgeText)}</div>
+      <div class="edition-title">${escapeHTML(d.title || 'Gaana Bajaana')}</div>
       <div class="edition-meta">
-        ${d.date ? `<span>📅 <strong>${d.date}</strong></span>` : ''}
-        ${d.venue ? `<span>📍 <strong>${d.venue}</strong></span>` : ''}
+        ${d.date ? `<span>📅 <strong>${escapeHTML(d.date)}</strong></span>` : ''}
+        ${d.venue ? `<span>📍 <strong>${escapeHTML(d.venue)}</strong></span>` : ''}
       </div>
       ${stats}${ctaHtml}
     </div>
@@ -1150,7 +1176,7 @@ function buildEditionCard(d, isCurrent) {
 /* ── FIREBASE FORMS ───────────────────────────────────────────── */
 async function submitContactForm() {
   const name=document.getElementById('cf-name').value.trim(),email=document.getElementById('cf-email').value.trim(),message=document.getElementById('cf-message').value.trim();
-  if(!name||!email||!message){alert('Please fill all fields.');return;}
+  if(!name||!email||!message||name.length>120||email.length>254||message.length>2000||!document.getElementById('cf-email').checkValidity()){alert('Please fill all fields.');return;}
   const btn=document.getElementById('cf-submit');btn.textContent='Sending...';btn.disabled=true;
   try{if(!firebaseReady)throw new Error('offline');await db.collection('messages').add({name,email,message,timestamp:firebase.firestore.FieldValue.serverTimestamp(),read:false});document.getElementById('contact-form-wrap').style.display='none';document.getElementById('contact-success').style.display='block';}
   catch(e){window.location.href=`mailto:${CFG.email}?subject=Message from ${name}&body=${encodeURIComponent(message)}`;btn.textContent='Send Message →';btn.disabled=false;}
@@ -1159,66 +1185,64 @@ let selectedRating=5;
 function setRating(r){selectedRating=r;document.querySelectorAll('.rate-star').forEach((s,i)=>{s.style.color=i<r?'var(--gold)':'rgba(255,255,255,0.2)';});}
 async function submitTestimonial(){
   const name=document.getElementById('testi-name').value.trim(),handle=document.getElementById('testi-handle').value.trim(),text=document.getElementById('testi-text').value.trim();
-  if(!name||!text){alert('Please fill name and review.');return;}
+  if(!name||!text||name.length>120||handle.length>120||text.length>2000){alert('Please fill name and review.');return;}
   const btn=document.getElementById('testi-submit');btn.textContent='Submitting...';btn.disabled=true;
   try{if(!firebaseReady)throw new Error('offline');await db.collection('testimonials').add({name,handle:handle||'Attendee',text,rating:selectedRating,approved:false,timestamp:firebase.firestore.FieldValue.serverTimestamp()});document.getElementById('testi-form').style.display='none';document.getElementById('testi-form-success').style.display='block';}
   catch(e){alert('Submission failed. Please WhatsApp us.');btn.textContent='Submit Review →';btn.disabled=false;}
 }
 async function submitPhoto(){
   const name=document.getElementById('photo-name-input').value.trim(),url=document.getElementById('photo-url-input').value.trim(),caption=document.getElementById('photo-caption-input').value.trim();
-  if(!name||!url){alert('Please fill name and photo link.');return;}
+  if(!name||!url||!safeURL(url)||name.length>120||caption.length>500){alert('Please fill name and photo link.');return;}
   if(url.includes('drive.google.com')){alert('Google Drive links do not work.\n\nPlease:\n1. Go to imgur.com\n2. Upload your photo\n3. Right-click → Copy image address\n4. Paste that link here');return;}
+  if(!document.getElementById('photo-consent').checked){alert('Please confirm permission to share the photo.');return;}
   const btn=document.getElementById('photo-submit-btn');btn.textContent='Submitting...';btn.disabled=true;
   try{if(!firebaseReady)throw new Error('offline');await db.collection('photoSubmissions').add({submitterName:name,photoUrl:url,caption:caption||'',approved:false,timestamp:firebase.firestore.FieldValue.serverTimestamp()});document.getElementById('photo-form').style.display='none';document.getElementById('photo-success').style.display='block';}
   catch(e){alert('Submission failed. Please WhatsApp us.');btn.textContent='📸 Submit Photo →';btn.disabled=false;}
 }
 async function submitReminder(){
   const name=document.getElementById('reminder-name').value.trim(),phone=document.getElementById('reminder-phone').value.trim();
-  if(!name||!phone){alert('Please enter name and number.');return;}
+  if(!name||!phone||name.length>120||!/^\+?[0-9 ()-]{10,18}$/.test(phone)){alert('Please enter name and number.');return;}
   try{if(!firebaseReady)throw new Error('offline');await db.collection('reminderOptIns').add({name,phone,timestamp:firebase.firestore.FieldValue.serverTimestamp()});document.getElementById('reminder-form-inner').style.display='none';document.getElementById('reminder-success').style.display='block';}
   catch(e){alert('Could not save. Please WhatsApp us to get a reminder.');}
 }
 
 /* ── SONG VOTING ──────────────────────────────────────────────── */
+async function songId(key){
+  const data=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(key));
+  return Array.from(new Uint8Array(data),b=>b.toString(16).padStart(2,'0')).join('');
+}
+function voteCollection(){return db.collection('eventSongVotes').doc(String(CFG.edition)).collection('songs');}
+async function recordVote(id,song,artist,key){
+  if(!firebaseReady)throw Error('Voting unavailable');
+  const user=await verifiedVoter(), ref=voteCollection().doc(id), receipt=ref.collection('voters').doc(user.uid);
+  await db.runTransaction(async tx=>{
+    const [existing,previous]=await Promise.all([tx.get(ref),tx.get(receipt)]);
+    if(previous.exists)throw Error('Already voted for this song.');
+    tx.set(receipt,{uid:user.uid,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+    if(existing.exists){if(existing.data().hidden)throw Error('Song voting is closed for this request.');tx.update(ref,{votes:firebase.firestore.FieldValue.increment(1)});}
+    else tx.set(ref,{song,artist,songLower:key,votes:1,hidden:false,timestamp:firebase.firestore.FieldValue.serverTimestamp()});
+  });
+}
 async function submitSongVote(){
-  const song=document.getElementById('vote-song').value.trim(),artist=document.getElementById('vote-artist').value.trim();
-  if(!song){alert('Please enter a song name.');return;}
-  const key=song.toLowerCase().trim();
-  if(votedSongs.includes(key)){alert('You already voted for "'+song+'"!\nVote for a different song or click "Reset votes".');return;}
-  if(!firebaseReady){alert('Song voting requires internet connection.');return;}
-  const btn=document.getElementById('vote-btn-main');if(btn){btn.textContent='...';btn.disabled=true;}
-  try{
-    const snap=await db.collection('songVotes').where('songLower','==',key).limit(1).get();
-    if(!snap.empty){await snap.docs[0].ref.update({votes:firebase.firestore.FieldValue.increment(1)});}
-    else{await db.collection('songVotes').add({song,artist:artist||'',songLower:key,votes:1,timestamp:firebase.firestore.FieldValue.serverTimestamp()});}
-    votedSongs.push(key);localStorage.setItem('gb_voted_songs',JSON.stringify(votedSongs));
-    document.getElementById('vote-song').value='';document.getElementById('vote-artist').value='';
-  }catch(e){alert('Error voting. Please try again.');}
-  finally{if(btn){btn.textContent='Vote →';btn.disabled=false;}}
+  const song=document.getElementById('vote-song').value.trim(),artist=document.getElementById('vote-artist').value.trim(),key=song.normalize('NFKC').toLowerCase().replace(/\s+/g,' ');
+  if(!song||song.length>120||artist.length>120){alert('Enter a song name and keep both fields under 120 characters.');return;}
+  const btn=document.getElementById('vote-btn-main');btn.disabled=true;
+  try { await recordVote(await songId(key),song,artist,key);document.getElementById('vote-song').value='';document.getElementById('vote-artist').value='';alert('Vote recorded.'); }
+  catch(e){alert(e.message==='Already voted for this song.'?e.message:'Vote could not be recorded. Sign in with a verified account and try again.');}
+  finally{btn.disabled=false;}
 }
 function listenToSongLeaderboard(){
-  if(!firebaseReady)return;
-  db.collection('songVotes').orderBy('votes','desc').limit(10).onSnapshot(snap=>{
-    const board=document.getElementById('song-leaderboard'),totalDisplay=document.getElementById('total-votes-display');
-    if(snap.empty)return;
-    let total=0;snap.docs.forEach(d=>{total+=(d.data().votes||0);});
-    totalDisplay.textContent=total+' TOTAL VOTES';
-    const maxVotes=snap.docs[0].data().votes||1;
-    board.innerHTML=snap.docs.map((doc,i)=>{
-      const d=doc.data(),pct=Math.round((d.votes/maxVotes)*100);
-      const songKey=(d.songLower||d.song.toLowerCase()).trim();
-      const isVoted=votedSongs.includes(songKey);
-      const medal=i===0?'🥇':i===1?'🥈':i===2?'🥉':'';
-      const safeKey=songKey.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
-      return`<div class="song-row"><div class="song-rank ${i<3?'top3':''}">${medal||(i+1)}</div><div class="song-info"><div class="song-name">${d.song}</div>${d.artist?`<div class="song-artist">${d.artist}</div>`:''}</div><div class="song-bar-wrap"><div class="song-bar" style="width:${pct}%"></div></div><div class="song-votes">${d.votes}</div><button class="vote-btn ${isVoted?'voted':''}" onclick="quickVote('${doc.id}','${safeKey}')" ${isVoted?'disabled':''} title="${isVoted?'Voted':'Vote'}">${isVoted?'✓':'🎵'}</button></div>`;
-    }).join('');
-  },()=>{});
+  if(!firebaseReady||voteEdition===String(CFG.edition))return;
+  if(voteUnsubscribe)voteUnsubscribe();voteEdition=String(CFG.edition);
+  voteUnsubscribe=voteCollection().where('hidden','==',false).onSnapshot(snap=>{
+    const board=document.getElementById('song-leaderboard'),items=snap.docs.sort((a,b)=>b.data().votes-a.data().votes);
+    setText('total-votes-display',items.reduce((total,doc)=>total+Number(doc.data().votes||0),0)+' TOTAL VOTES');
+    board.innerHTML=items.slice(0,10).map((doc,i)=>{const d=doc.data();return `<div class="song-row"><div class="song-rank">${i+1}</div><div class="song-info"><div class="song-name">${escapeHTML(d.song)}</div><div class="song-artist">${escapeHTML(d.artist||'')}</div></div><div class="song-votes">${escapeHTML(d.votes)}</div><button class="vote-btn" onclick="quickVote(${jsArg(doc.id)})" aria-label="Vote">🎵</button></div>`;}).join('')||'<p>No requests yet. Suggest a song!</p>';
+  },()=>{setText('total-votes-display','Voting unavailable');});
 }
-async function quickVote(docId,songLower){
-  const key=songLower.trim();
-  if(votedSongs.includes(key)||!firebaseReady)return;
-  try{await db.collection('songVotes').doc(docId).update({votes:firebase.firestore.FieldValue.increment(1)});votedSongs.push(key);localStorage.setItem('gb_voted_songs',JSON.stringify(votedSongs));}
-  catch(e){}
+async function quickVote(id){
+  try{const doc=await voteCollection().doc(id).get();if(!doc.exists)throw Error('Unavailable');const d=doc.data();await recordVote(id,d.song,d.artist,d.songLower);alert('Vote recorded.');}
+  catch(e){alert(e.message==='Already voted for this song.'?e.message:'Vote could not be recorded.');}
 }
 
 /* ── FIREBASE LISTENERS ───────────────────────────────────────── */
@@ -1229,12 +1253,13 @@ async function loadSiteConfig(){
 }
 function listenToCounter(){
   if(!firebaseReady)return;
+  let configSignature='';
   db.collection('config').doc('event').onSnapshot(doc=>{
     if(!doc.exists)return;const d=doc.data();
+    const signature=JSON.stringify([d.editionNumber,d.startIST,d.endIST,d.registrationStatus,d.eventName,d.date,d.time,d.venue,d.registrationLink,d.waitlistLink,d.whatsappCommunity,d.whatsappNumber,d.mapsEmbedUrl,d.mapsLink,d.earlyBirdPrice,d.regularPrice,d.email,d.instagram,d.totalSeats,Number(d.registeredCount)>=Number(d.totalSeats)]);if(signature!==configSignature){configSignature=signature;applyConfig(d);}
     const count=d.registeredCount||0,total=d.totalSeats||CFG.totalSeats;
     setText('live-reg-count',count);setText('live-seats-remaining',Math.max(total-count,0));setText('live-reg-display',count);
     if(d.checkInCount!==undefined)setText('live-checkin-count',d.checkInCount);
-    if(d.date&&d.time){try{const sm=d.time.match(/(\d{1,2}):(\d{2})\s*(AM|PM)/i);if(sm){let h=parseInt(sm[1]);if(sm[3].toUpperCase()==='PM'&&h!==12)h+=12;const ds=new Date(d.date);ds.setHours(h,parseInt(sm[2]),0,0);if(!isNaN(ds.getTime()))EVENT_START=ds.getTime();}}catch(e){}}
   },()=>{});
 }
 function listenToSponsors(){
@@ -1242,7 +1267,7 @@ function listenToSponsors(){
   db.collection('sponsors').orderBy('order','asc').onSnapshot(snap=>{
     const track=document.getElementById('sponsors-scroll-track');if(!track)return;
     const active=snap.docs.filter(d=>d.data().active!==false);if(active.length===0)return;
-    const cards=active.map(doc=>{const d=doc.data();let logo=d.logoUrl||'';if(logo&&!logo.startsWith('http')&&!logo.startsWith('//'))logo=GITHUB_BASE+logo;if(!logo||logo.includes('drive.google.com'))return`<a class="sponsor-card" href="${d.website||'#'}" target="_blank"><div class="sponsor-name-fallback">${d.name||'SPONSOR'}</div></a>`;return`<a class="sponsor-card" href="${d.website||'#'}" target="_blank"><img src="${logo}" alt="${d.name||''}" onerror="this.parentElement.innerHTML='<div class=sponsor-name-fallback>${d.name||''}</div>'"></a>`;}).join('');
+    const cards=active.map(doc=>{const d=doc.data();let logo=d.logoUrl||'';if(logo&&!logo.startsWith('http')&&!logo.startsWith('//'))logo=GITHUB_BASE+logo;if(!logo||logo.includes('drive.google.com'))return`<a class="sponsor-card" href="${urlAttr(d.website)||'#sponsors'}" target="_blank" rel="noopener noreferrer"><div class="sponsor-name-fallback">${escapeHTML(d.name||'SPONSOR')}</div></a>`;return`<a class="sponsor-card" href="${urlAttr(d.website)||'#sponsors'}" target="_blank" rel="noopener noreferrer"><img loading="lazy" src="${urlAttr(logo,{relative:true})}" alt="${escapeHTML(d.name||'')}" onerror="this.style.display='none'"></a>`;}).join('');
     track.innerHTML=cards+cards;
   },()=>{});
 }
@@ -1251,7 +1276,7 @@ function listenToFAQ(){
   db.collection('faqItems').orderBy('order','asc').onSnapshot(snap=>{
     const list=document.getElementById('faq-list-dynamic');if(!list)return;
     const active=snap.docs.filter(d=>d.data().active!==false);if(active.length===0)return;
-    list.innerHTML=active.map(doc=>{const d=doc.data();return`<div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">${d.question}<span class="faq-icon">+</span></div><div class="faq-a">${d.answer}</div></div>`;}).join('');
+    list.innerHTML=active.map(doc=>{const d=doc.data();return`<div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">${escapeHTML(d.question)}<span class="faq-icon">+</span></div><div class="faq-a">${escapeHTML(d.answer)}</div></div>`;}).join('');
   },()=>{});
 }
 function listenToReels(){
@@ -1259,7 +1284,7 @@ function listenToReels(){
   db.collection('reelItems').orderBy('order','asc').onSnapshot(snap=>{
     const grid=document.getElementById('reels-grid-dynamic');if(!grid)return;
     const active=snap.docs.filter(d=>d.data().active!==false);if(active.length===0)return;
-    grid.innerHTML=active.map(doc=>`<div class="reel-frame"><iframe src="${doc.data().embedUrl}" width="320" height="550" frameborder="0" allowtransparency="true" allow="encrypted-media"></iframe></div>`).join('');
+    grid.innerHTML=active.map(doc=>`<div class="reel-frame"><iframe title="External media" loading="lazy" src="${urlAttr(doc.data().embedUrl,{hosts:["www.instagram.com","instagram.com"]})}" width="320" height="550" frameborder="0" allowtransparency="true" allow="encrypted-media"></iframe></div>`).join('');
   },()=>{});
 }
 function listenToGallery(){
@@ -1274,7 +1299,7 @@ function listenToGallery(){
       if(imgUrl&&!imgUrl.startsWith('http')&&!imgUrl.startsWith('//'))imgUrl=GITHUB_BASE+imgUrl;
       const div=document.createElement('div');div.className='gallery-item fb-static';div.id='gs-'+doc.id;
       div.onclick=function(){openLightbox(this);};
-      div.innerHTML=`<img src="${imgUrl}" alt="${d.caption||''}" onerror="this.parentElement.style.display='none'"><div class="gallery-overlay"><span>${d.caption||'View Photo'}</span></div>`;
+      div.innerHTML=`<img loading="lazy" src="${urlAttr(imgUrl,{relative:true})}" alt="${escapeHTML(d.caption||'')}" onerror="this.parentElement.style.display='none'"><div class="gallery-overlay"><span>${escapeHTML(d.caption||'View Photo')}</span></div>`;
       grid.appendChild(div);
     });
   },()=>{});
@@ -1285,7 +1310,7 @@ function listenToTeam(){
     const grid=document.getElementById('team-grid-dynamic');if(!grid)return;
     const active=snap.docs.filter(d=>d.data().active!==false);if(active.length===0)return;
     const liSvg='<svg viewBox="0 0 24 24"><path d="M20.447 20.452H16.89v-5.569c0-1.327-.025-3.036-1.849-3.036-1.849 0-2.131 1.444-2.131 2.939v5.666H9.354V9h3.414v1.561h.049c.476-.9 1.637-1.849 3.369-1.849 3.601 0 4.267 2.37 4.267 5.455v6.285zM5.337 7.433a1.986 1.986 0 110-3.973 1.986 1.986 0 010 3.973zM6.918 20.452H3.756V9h3.162v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" fill="rgba(255,255,255,0.4)"/></svg>';
-    grid.innerHTML=active.map(doc=>{const d=doc.data();const init=d.initials||(d.name?d.name.charAt(0).toUpperCase():'?');let photo=d.photoUrl||'';if(photo&&!photo.startsWith('http')&&!photo.startsWith('//'))photo=GITHUB_BASE+photo;if(photo.includes('drive.google.com'))photo='';return`<div class="team-card"><div class="team-avatar">${photo?`<img src="${photo}" alt="${d.name||''}" onerror="this.parentElement.innerHTML='${init}'">`:`${init}`}</div><div class="team-name">${d.name||''}</div><div class="team-role">${d.role||''}</div><div class="team-bio">${d.bio||''}</div>${d.linkedin?`<div class="team-social"><a href="${d.linkedin}" target="_blank">${liSvg}</a></div>`:''}</div>`;}).join('');
+    grid.innerHTML=active.map(doc=>{const d=doc.data();const init=d.initials||(d.name?d.name.charAt(0).toUpperCase():'?');let photo=d.photoUrl||'';if(photo&&!photo.startsWith('http')&&!photo.startsWith('//'))photo=GITHUB_BASE+photo;if(photo.includes('drive.google.com'))photo='';return`<div class="team-card"><div class="team-avatar">${photo?`<img loading="lazy" src="${urlAttr(photo,{relative:true})}" alt="${escapeHTML(d.name||'')}" onerror="this.style.display='none'">`:`${escapeHTML(init)}`}</div><div class="team-name">${escapeHTML(d.name||'')}</div><div class="team-role">${escapeHTML(d.role||'')}</div><div class="team-bio">${escapeHTML(d.bio||'')}</div>${d.linkedin?`<div class="team-social"><a href="${urlAttr(d.linkedin)}" target="_blank" rel="noopener noreferrer">${liSvg}</a></div>`:''}</div>`;}).join('');
   },()=>{});
 }
 function listenToAttendeeWall(){
@@ -1296,7 +1321,7 @@ function listenToAttendeeWall(){
     if(snap.empty){wrap.style.display='none';return;}
     wrap.style.display='block';
     const names=snap.docs.map(d=>d.data().name);
-    track.innerHTML=[...names,...names].map(n=>`<span class="wall-item"><span>🎵</span> ${n}</span>`).join('');
+    track.innerHTML=[...names,...names].map(n=>`<span class="wall-item"><span>🎵</span> ${escapeHTML(n)}</span>`).join('');
   },()=>{});
 }
 function listenToApprovedPhotos(){
@@ -1309,7 +1334,7 @@ function listenToApprovedPhotos(){
       const d=doc.data();const div=document.createElement('div');
       div.className='gallery-item';div.id='fphoto-'+doc.id;
       div.onclick=function(){openLightbox(this);};
-      div.innerHTML=`<img src="${d.photoUrl||''}" alt="${d.caption||''}" onerror="this.parentElement.style.display='none'"><div class="gallery-overlay"><span>${d.caption||'View Photo'}</span></div>`;
+      div.innerHTML=`<img loading="lazy" src="${urlAttr(d.photoUrl||'')}" alt="${escapeHTML(d.caption||'')}" onerror="this.parentElement.style.display='none'"><div class="gallery-overlay"><span>${escapeHTML(d.caption||'View Photo')}</span></div>`;
       grid.prepend(div);
     });
   },()=>{});
@@ -1320,7 +1345,7 @@ async function loadTestimonials(){
     const snap=await db.collection('testimonials').where('approved','==',true).orderBy('timestamp','desc').limit(10).get();
     if(snap.empty)return;
     const track=document.getElementById('testi-scroll-track');
-    snap.forEach(doc=>{const d=doc.data();const stars=Array.from({length:5},(_,i)=>`<span style="color:${i<d.rating?'var(--gold)':'rgba(255,255,255,0.15)'}">★</span>`).join('');const card=document.createElement('div');card.className='testi-card';card.innerHTML=`<div class="testi-quote">"</div><div class="testi-stars">${stars}</div><div class="testi-text">${d.text}</div><div class="testi-author"><div class="testi-avatar">${d.name.charAt(0).toUpperCase()}</div><div><div class="testi-name">${d.name}</div><div class="testi-handle">${d.handle||'Attendee'}</div></div></div>`;track.appendChild(card);});
+    snap.forEach(doc=>{const d=doc.data();const stars=Array.from({length:5},(_,i)=>`<span style="color:${i<d.rating?'var(--gold)':'rgba(255,255,255,0.15)'}">★</span>`).join('');const card=document.createElement('div');card.className='testi-card';card.innerHTML=`<div class="testi-quote">"</div><div class="testi-stars">${stars}</div><div class="testi-text">${escapeHTML(d.text)}</div><div class="testi-author"><div class="testi-avatar">${escapeHTML(d.name.charAt(0).toUpperCase())}</div><div><div class="testi-name">${escapeHTML(d.name)}</div><div class="testi-handle">${escapeHTML(d.handle||'Attendee')}</div></div></div>`;track.appendChild(card);});
     Array.from(track.querySelectorAll('.testi-card')).forEach(card=>track.appendChild(card.cloneNode(true)));
   }catch(e){}
 }
@@ -1339,6 +1364,7 @@ listenToAttendeeWall();
 listenToApprovedPhotos();
 listenToSongLeaderboard();
 loadPastEditions();
+if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
 </body>
 </html>

@@ -174,3 +174,11 @@ See the "LICENSE" file for details.
 To make music more accessible, bring people closer through shared experiences and build a community where everyone feels welcome to participate.
 
 Built with technology, powered by music, and driven by community. 🎶
+
+---
+
+## Security upgrade (staged)
+
+See [DEPLOYMENT.md](DEPLOYMENT.md) for the mandatory Firebase migration, role configuration, staging checks, and rollout steps. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for an asset-rights inventory. Run the offline smoke suite with `node --test tests/security-smoke.test.cjs`.
+
+The checker blocks offline and failed attendance writes, requires verified staff identity, and commits each attendance record and edition counter atomically. The public UI uses a current-event configuration with optional waitlist routing. Real-time Google Sheets synchronization needs a trusted replacement for the legacy Apps Script.

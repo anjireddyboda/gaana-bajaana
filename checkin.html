@@ -93,8 +93,8 @@ html,body{height:100%;background:var(--dark);color:#fff;font-family:-apple-syste
   </div>
   <div class="pin-card">
     <div class="lock">🔐</div>
-    <h2>Enter Organizer PIN</h2>
-    <input class="pin-input" type="number" id="pin-inp" placeholder="·  ·  ·  ·" maxlength="4" inputmode="numeric" autocomplete="off">
+    <h2>Staff sign-in</h2>
+    <input class="pin-input" type="email" id="staff-email" aria-label="Staff email" placeholder="Staff email" autocomplete="username" style="letter-spacing:normal;font-size:16px"><input class="pin-input" type="password" id="pin-inp" aria-label="Password" placeholder="Password" autocomplete="current-password" style="letter-spacing:normal;font-size:16px">
     <button class="pin-btn" id="start-btn" onclick="startCheckin()">START CHECK-IN →</button>
     <div class="pin-msg" id="pin-msg"></div>
   </div>
@@ -149,20 +149,17 @@ html,body{height:100%;background:var(--dark);color:#fff;font-family:-apple-syste
 <div id="speak-bar">🎤 Speaking…</div>
 
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+<script src="firebase-config.js"></script><script src="security.js"></script>
 <script>
 /* ═══════════════════════════════════════════════
    CHANGE THESE FOR EVERY NEW EDITION
    ═══════════════════════════════════════════════ */
-const ORG_PIN    = '55';
-const EDITION    = 8;
-const EVENT_NAME = 'Gaana Bajaana Edition ' + EDITION;
-const FB_PROJECT = 'gaana-bajaana-9210f';
-const AS_URL     = 'https://script.google.com/macros/s/AKfycbyZJMnn98BL3pYQZZqPVDcNpOqxMUklKlmqVE-kr6dURiLsyYn2zz1YuAvfjpIYMZs_/exec';
-/* ─────────────────────────────────────────────── */
-
-document.getElementById('brand-sub').textContent = '🤖 Robo Check-In · Edition ' + EDITION;
-
-const FS_BASE = 'https://firestore.googleapis.com/v1/projects/' + FB_PROJECT + '/databases/(default)/documents';
+firebase.initializeApp(window.GB_FIREBASE_CONFIG);
+const db = firebase.firestore(), auth = firebase.auth();
+let activeEdition=null;
 
 let camStream = null, scanning = false, raf = null;
 let busy = false, lastQR = '', lastTime = 0;
@@ -178,9 +175,17 @@ document.getElementById('pin-inp').addEventListener('keydown', function(e) {
 });
 
 async function startCheckin() {
-  var pin = document.getElementById('pin-inp').value.trim();
-  if (!pin)            { pinMsg('Enter the organizer PIN.', 'err'); return; }
-  if (pin !== ORG_PIN) { pinMsg('Wrong PIN — try again.', 'err'); document.getElementById('pin-inp').value = ''; return; }
+  const email=document.getElementById('staff-email').value.trim(), password=document.getElementById('pin-inp').value;
+  document.getElementById('start-btn').disabled=true;
+  try {
+    await auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
+    const result=await auth.signInWithEmailAndPassword(email,password);
+    if(!await getRole(result.user,db)) {await auth.signOut();throw Error('Unauthorized');}
+    const cfg=await db.collection('config').doc('event').get({source:'server'});
+    activeEdition=Number(cfg.data()?.editionNumber);
+    if(!Number.isInteger(activeEdition)||activeEdition<1) throw Error('No active edition configured.');
+    document.getElementById('brand-sub').textContent='🤖 Robo Check-In · Edition '+activeEdition;
+  } catch(e) { pinMsg('Sign-in failed or no edition configured. Contact an administrator.','err');document.getElementById('start-btn').disabled=false;return; }
 
   pinMsg('Opening camera…', 'ok');
   document.getElementById('start-btn').disabled = true;
@@ -224,6 +229,7 @@ function stopCheckin() {
   if (camStream) { camStream.getTracks().forEach(function(t) { t.stop(); }); camStream = null; }
   synth.cancel();
   dismissCard();
+  auth.signOut().catch(()=>{});
   showScreen('pin-screen');
   document.getElementById('start-btn').disabled = false;
   document.getElementById('pin-msg').style.display = 'none';
@@ -276,7 +282,7 @@ async function handleQR(qrText) {
     var t = qrText.trim();
     if (/^GB/i.test(t)) regId = t;
   }
-  if (!regId) return;
+  if (!/^GB[0-9A-Za-z_-]{1,60}$/i.test(regId)) return;
 
   busy = true;
   setSt('Verifying…');
@@ -297,83 +303,34 @@ async function handleQR(qrText) {
 
 /* ── CHECK-IN ── */
 async function doCheckIn(regId) {
-  var now      = new Date();
-  var timeStr  = now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
-  var fullTime = timeStr + ', ' + now.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
-
-  var reg = null;
-  try {
-    var r = await fetch(FS_BASE + '/registrations/' + encodeURIComponent(regId));
-    if (r.ok) {
-      var doc = await r.json();
-      if (doc.fields) reg = fsToObj(doc.fields);
-    }
-  } catch(e) { console.warn('Firebase read error:', e); }
-
-  if (!reg) {
-    showCard('terr', '❓', false, 'NOT FOUND', 'Registration not found', regId, 'Contact the event team.', 4000);
-    speak('Registration not found. Please contact the event team.');
-    setSt('Not Found');
-    setTimeout(function() { setSt('Scanning'); }, 4000);
-    return;
+  if(!navigator.onLine) throw Error('Offline: attendance not recorded');
+  const ref=db.collection('registrations').doc(regId), cfgRef=db.collection('config').doc('event'), stateRef=db.collection('eventAttendance').doc(String(activeEdition));
+  const result=await db.runTransaction(async tx=>{
+    const [ticket,cfg,state]=await Promise.all([tx.get(ref),tx.get(cfgRef),tx.get(stateRef)]);
+    if(!ticket.exists) return {status:'notfound'};
+    const reg=ticket.data(), event=cfg.data()||{}, edition=Number(event.editionNumber);
+    if(!Number.isInteger(edition)||edition!==activeEdition) return {status:'wrongedition'};
+    const ticketEdition=Number(reg.editionNumber ?? reg.edition ?? /^GB(\d+)-/i.exec(regId)?.[1]);
+    if(ticketEdition!==edition) return {status:'wrongedition'};
+    if(reg.attended===true) return {status:'already',name:reg.name||'Guest'};
+    if(reg.paymentStatus!=='Verified') return {status:'payment'};
+    if(!event.checkInEnabled) return {status:'closed'};
+    tx.update(ref,{attended:true,checkedInAt:firebase.firestore.FieldValue.serverTimestamp(),checkedInBy:auth.currentUser.uid,checkedInEdition:String(edition)});
+    const count=(state.exists?Number(state.data().count)||0:0)+1;
+    tx.set(stateRef,{count,lastCheckInId:regId,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+    return {status:'ok',name:reg.name||'Guest',count};
+  });
+  if(result.status!=='ok'){
+    const texts={notfound:'Registration not found',wrongedition:'Wrong event edition',already:'Already checked in',payment:'Payment is not verified',closed:'Check-in is closed'};
+    const message=texts[result.status]||'Entry not confirmed';
+    showCard('twarn','⚠️',false,message,result.name||'Entry not confirmed',regId,'Contact the event team.',4000);
+    speak(message);setSt(message);return;
   }
-
-  var name = reg.name || 'Guest';
-
-  if (reg.attended === true) {
-    showCard('twarn', '⚠️', false, 'ALREADY IN', name, regId, 'Checked in at ' + (reg.checkedInAt || 'earlier') + '.', 4000);
-    speak(name + ' has already checked in.');
-    setSt('Already In');
-    setTimeout(function() { setSt('Scanning'); }, 4000);
-    return;
-  }
-
-  // Mark attended in Firebase
-  try {
-    await fetch(
-      FS_BASE + '/registrations/' + encodeURIComponent(regId) +
-      '?updateMask.fieldPaths=attended&updateMask.fieldPaths=checkedInAt',
-      {
-        method  : 'PATCH',
-        headers : { 'Content-Type': 'application/json' },
-        body    : JSON.stringify({ fields: {
-          attended    : { booleanValue: true },
-          checkedInAt : { stringValue: fullTime }
-        }})
-      }
-    );
-  } catch(e) { console.warn('FB attendance write failed:', e); }
-
-  // Increment counter in Firebase
-  try {
-    var cfgR = await fetch(FS_BASE + '/config/event');
-    if (cfgR.ok) {
-      var cfg  = await cfgR.json();
-      var curr = parseInt((cfg.fields && cfg.fields.checkInCount && cfg.fields.checkInCount.integerValue) || '0');
-      await fetch(FS_BASE + '/config/event?updateMask.fieldPaths=checkInCount', {
-        method  : 'PATCH',
-        headers : { 'Content-Type': 'application/json' },
-        body    : JSON.stringify({ fields: { checkInCount: { integerValue: String(curr + 1) } } })
-      });
-    }
-  } catch(e) { console.warn('Counter update failed:', e); }
-
-  // Fire Apps Script to mark sheet
-  try {
-    fetch(AS_URL, {
-      method  : 'POST',
-      headers : { 'Content-Type': 'application/json' },
-      mode    : 'no-cors',
-      body    : JSON.stringify({ regId: regId, pin: ORG_PIN })
-    });
-  } catch(e) {}
-
-  checkins++;
-  document.getElementById('count-num').textContent = checkins;
-  showCard('tok', '🎵', true, 'WELCOME!', name, regId, '✅ Entry confirmed · ' + timeStr, 1200);
-  speak(buildWelcome(name));
-  setSt('✓ Checked In');
-  setTimeout(function() { setSt('Scanning'); }, 6000);
+  checkins=result.count;
+  document.getElementById('count-num').textContent=checkins;
+  showCard('tok','🎵',true,'WELCOME!',result.name,regId,'✅ Entry confirmed',1200);
+  speak(buildWelcome(result.name));setSt('✓ Checked In');
+  setTimeout(()=>setSt('Scanning'),6000);
 }
 
 function fsToObj(fields) {
@@ -485,14 +442,9 @@ async function toggleTorch() {
 
 /* ── FIREBASE COUNT ── */
 async function loadCheckinCount() {
-  try {
-    var r = await fetch(FS_BASE + '/config/event');
-    if (!r.ok) return;
-    var d = await r.json();
-    var count = parseInt((d.fields && d.fields.checkInCount && d.fields.checkInCount.integerValue) || '0');
-    checkins = count;
-    document.getElementById('count-num').textContent = checkins;
-  } catch(e) {}
+  try { const d=await db.collection('eventAttendance').doc(String(activeEdition)).get({source:'server'});
+    checkins=Number(d.data()?.count)||0;document.getElementById('count-num').textContent=checkins;
+  } catch(e) { setSt('Counter unavailable'); }
 }
 
 /* ── UTILS ── */
