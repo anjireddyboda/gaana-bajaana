@@ -95,7 +95,7 @@ html,body{height:100%;background:var(--dark);color:#fff;font-family:-apple-syste
     <div class="lock">🔐</div>
     <h2>Staff sign-in</h2>
     <input class="pin-input" type="email" id="staff-email" aria-label="Staff email" placeholder="Staff email" autocomplete="username" style="letter-spacing:normal;font-size:16px"><input class="pin-input" type="password" id="pin-inp" aria-label="Password" placeholder="Password" autocomplete="current-password" style="letter-spacing:normal;font-size:16px">
-    <button class="pin-btn" id="start-btn" onclick="startCheckin()">START CHECK-IN →</button>
+    <button class="pin-btn" id="start-btn" onclick="startCheckin()">START CHECK-IN →</button><button class="pin-btn" id="google-btn" style="margin-top:10px" onclick="startCheckin(true)">Continue with Google</button>
     <div class="pin-msg" id="pin-msg"></div>
   </div>
 </div>
@@ -174,18 +174,19 @@ document.getElementById('pin-inp').addEventListener('keydown', function(e) {
   if (e.key === 'Enter') startCheckin();
 });
 
-async function startCheckin() {
+async function startCheckin(google=false) {
   const email=document.getElementById('staff-email').value.trim(), password=document.getElementById('pin-inp').value;
-  document.getElementById('start-btn').disabled=true;
+  document.getElementById('start-btn').disabled=true;document.getElementById('google-btn').disabled=true;
   try {
     await auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
-    const result=await auth.signInWithEmailAndPassword(email,password);
+    const result=google?await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()):await auth.signInWithEmailAndPassword(email,password);
+    if(!result.user.emailVerified){await result.user.sendEmailVerification();await auth.signOut();throw Error("Verify your email first.");}
     if(!await getRole(result.user,db)) {await auth.signOut();throw Error('Unauthorized');}
     const cfg=await db.collection('config').doc('event').get({source:'server'});
     activeEdition=Number(cfg.data()?.editionNumber);
     if(!Number.isInteger(activeEdition)||activeEdition<1) throw Error('No active edition configured.');
     document.getElementById('brand-sub').textContent='🤖 Robo Check-In · Edition '+activeEdition;
-  } catch(e) { pinMsg('Sign-in failed or no edition configured. Contact an administrator.','err');document.getElementById('start-btn').disabled=false;return; }
+  } catch(e) { pinMsg('Sign-in failed or no edition configured. Contact an administrator.','err');document.getElementById('start-btn').disabled=false;document.getElementById('google-btn').disabled=false;return; }
 
   pinMsg('Opening camera…', 'ok');
   document.getElementById('start-btn').disabled = true;
@@ -201,7 +202,7 @@ async function startCheckin() {
     try { camStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false }); }
     catch(e2) {
       pinMsg('Camera denied — enable camera and retry.', 'err');
-      document.getElementById('start-btn').disabled = false;
+      document.getElementById('start-btn').disabled = false;document.getElementById('google-btn').disabled=false;
       return;
     }
   }
@@ -231,7 +232,7 @@ function stopCheckin() {
   dismissCard();
   auth.signOut().catch(()=>{});
   showScreen('pin-screen');
-  document.getElementById('start-btn').disabled = false;
+  document.getElementById('start-btn').disabled = false;document.getElementById('google-btn').disabled=false;
   document.getElementById('pin-msg').style.display = 'none';
   document.getElementById('pin-inp').value = '';
   setSt('Scanning');

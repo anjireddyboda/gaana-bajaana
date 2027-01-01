@@ -97,7 +97,7 @@ header{background:var(--dark2);border-bottom:1px solid var(--border);padding:14p
     <div class="login-title">GB ADMIN</div>
     <div class="login-sub">Gaana Bajaana · Control Panel</div>
     <input class="login-input" id="admin-email" type="email" placeholder="Staff email" aria-label="Staff email" autocomplete="username"><input autocomplete="current-password" aria-label="Staff password" class="login-input" type="password" id="pw-input" placeholder="Enter admin password" onkeydown="if(event.key==='Enter')doLogin()">
-    <button class="login-btn" onclick="doLogin()">Login →</button>
+    <button class="login-btn" onclick="doLogin()">Login →</button><button class="login-btn" style="margin-top:10px" onclick="doLogin(true)">Continue with Google</button><p id="staff-account" style="font-size:12px;word-break:break-word;margin-top:12px;display:none"></p>
     <div class="login-error" id="login-error">Sign-in unsuccessful. Check your verified staff account.</div>
   </div>
 </div>
@@ -447,24 +447,31 @@ const db = firebase.firestore();
 /* ── AUTH ─────────────────────────────────────────────────────── */
 const auth = firebase.auth();
 let dashboardStarted=false;
-async function doLogin() {
-  const err=document.getElementById('login-error');
-  err.style.display='none';
+function authMessage(message){const err=document.getElementById('login-error');err.textContent=message;err.style.display='block';}
+async function doLogin(google=false) {
+  const err=document.getElementById('login-error');err.style.display='none';
   try {
     await auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
-    const result=await auth.signInWithEmailAndPassword(document.getElementById('admin-email').value.trim(),document.getElementById('pw-input').value);
-    if(await getRole(result.user,db)!=='admin') { await auth.signOut(); throw Error('Unauthorized'); }
-  } catch(e) { err.textContent='Sign-in failed. Use a verified administrator account.';err.style.display='block'; }
+    const result=google
+      ? await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider())
+      : await auth.signInWithEmailAndPassword(document.getElementById('admin-email').value.trim(),document.getElementById('pw-input').value);
+    if(!result.user.emailVerified){await result.user.sendEmailVerification();authMessage('Verification email sent. Verify your email and sign in again.');await auth.signOut();}
+  } catch(e) { authMessage('Sign-in failed. Check your account and Firebase authorized domains.'); }
 }
 async function doLogout() { await auth.signOut(); location.reload(); }
 auth.onAuthStateChanged(async user=>{
+  if(!user)return;
+  const info=document.getElementById('staff-account');
+  if(!user.emailVerified){authMessage('Verify your email before accessing the dashboard.');return;}
+  info.textContent='Signed in. Your account UID: '+user.uid;
+  info.style.display='block';
   try {
-    if(await getRole(user,db)!=='admin') { if(user) await auth.signOut(); return; }
+    if(await getRole(user,db)!=='admin') {authMessage('This account is not assigned the administrator role.');return;}
     document.getElementById('login-screen').style.display='none';
     document.getElementById('dashboard').style.display='block';
     document.querySelector('.preview-btn').href=SITE_URL;
     if(!dashboardStarted){dashboardStarted=true;initDashboard();}
-  } catch(e){document.getElementById('login-error').style.display='block';}
+  } catch(e){authMessage('Account authenticated; database access is not enabled yet. Contact the project owner.');}
 });
 
 /* ── TABS ─────────────────────────────────────────────────────── */
